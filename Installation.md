@@ -24,6 +24,18 @@ No Rust required! Download the binary for your platform:
    # Windows - move to a folder in your PATH, or add folder to PATH
    ```
 
+### Windows SmartScreen Warning
+
+When running the Windows binary for the first time, you may see:
+
+> "Windows protected your PC - Microsoft Defender SmartScreen prevented an unrecognized app from starting."
+
+This is normal for unsigned binaries. To proceed:
+1. Click **"More info"**
+2. Click **"Run anyway"**
+
+The binary is safe - it's just not code-signed (certificates cost ~$300/year).
+
 ### Verify Installation
 
 ```bash
