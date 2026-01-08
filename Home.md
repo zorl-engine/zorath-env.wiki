@@ -1,0 +1,58 @@
+# zenv - Schema-based .env Validation
+
+Welcome to the **zenv** wiki! zenv is a tiny, fast CLI that validates `.env` files against a JSON schema and generates documentation.
+
+## Why zenv?
+
+- `.env` files drift between environments
+- Teams don't know what variables are required or what format they need
+- CI fails late due to missing or malformed env vars
+- Documentation goes stale
+
+**zenv makes your schema the source of truth.**
+
+## Quick Links
+
+| Page | Description |
+|------|-------------|
+| [Installation](Installation) | How to install zenv |
+| [Quick Start](Quick-Start) | Get running in 3 steps |
+| [Schema Format](Schema-Format) | Full schema specification |
+| [Commands](Commands) | CLI command reference |
+| [CI Integration](CI-Integration) | Use zenv in your CI pipeline |
+| [FAQ](FAQ) | Frequently asked questions |
+
+## Features
+
+- **Type Validation** - string, int, float, bool, url, enum
+- **Required/Optional** - Mark variables as required with defaults
+- **Documentation Generation** - Generate Markdown docs from schema
+- **CI-Friendly** - Exit codes for pass/fail
+- **Language Agnostic** - Works with any stack (Node, Python, Go, Ruby, Rust, Java, PHP)
+- **Zero Dependencies** - Single binary, no runtime required
+
+## Example
+
+```bash
+# Install
+cargo install zorath-env
+
+# Create schema from .env.example
+zenv init
+
+# Validate your .env
+zenv check
+
+# Generate docs
+zenv docs > ENVIRONMENT.md
+```
+
+## Links
+
+- [GitHub Repository](https://github.com/zorl-engine/zorath-env)
+- [crates.io Package](https://crates.io/crates/zorath-env)
+- [Report Issues](https://github.com/zorl-engine/zorath-env/issues)
+
+---
+
+Built by [Zorath LLC](https://www.edgeurl.io/p/rex0lux)

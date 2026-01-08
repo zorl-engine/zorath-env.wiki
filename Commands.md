@@ -1,0 +1,206 @@
+# Commands
+
+zenv has three main commands: `check`, `docs`, and `init`.
+
+## zenv check
+
+Validates your `.env` file against the schema.
+
+### Usage
+
+```bash
+zenv check [OPTIONS]
+```
+
+### Options
+
+| Option | Description | Default |
+|--------|-------------|---------|
+| `--env <PATH>` | Path to .env file | `.env` |
+| `--schema <PATH>` | Path to schema file | `env.schema.json` |
+
+### Examples
+
+```bash
+# Default paths
+zenv check
+
+# Custom .env file
+zenv check --env .env.production
+
+# Custom schema
+zenv check --schema config/env.schema.json
+
+# Both custom
+zenv check --env .env.staging --schema config/env.schema.json
+```
+
+### Exit Codes
+
+| Code | Meaning |
+|------|---------|
+| `0` | Validation passed |
+| `1` | Validation failed |
+
+### Output Examples
+
+**Success:**
+```
+zenv: OK
+```
+
+**Failure:**
+```
+zenv check failed:
+
+- DATABASE_URL: expected url, got 'not-a-url'
+- PORT: expected int, got 'three thousand'
+- API_KEY: missing (required)
+- OLD_VAR: not in schema (unknown key)
+```
+
+---
+
+## zenv docs
+
+Generates Markdown documentation from the schema.
+
+### Usage
+
+```bash
+zenv docs [OPTIONS]
+```
+
+### Options
+
+| Option | Description | Default |
+|--------|-------------|---------|
+| `--schema <PATH>` | Path to schema file | `env.schema.json` |
+
+### Examples
+
+```bash
+# Output to terminal
+zenv docs
+
+# Save to file
+zenv docs > ENVIRONMENT.md
+
+# Custom schema path
+zenv docs --schema config/env.schema.json > docs/ENV.md
+```
+
+### Output Format
+
+```markdown
+# Environment Variables
+
+## `DATABASE_URL`
+- Type: `url`
+- Required: `true`
+
+PostgreSQL connection string
+
+## `PORT`
+- Type: `int`
+- Required: `false`
+- Default: `3000`
+
+HTTP server port
+```
+
+---
+
+## zenv init
+
+Creates a schema from an example .env file.
+
+### Usage
+
+```bash
+zenv init [OPTIONS]
+```
+
+### Options
+
+| Option | Description | Default |
+|--------|-------------|---------|
+| `--example <PATH>` | Path to example file | `.env.example` |
+| `--schema <PATH>` | Output schema path | `env.schema.json` |
+
+### Examples
+
+```bash
+# Default paths
+zenv init
+
+# Custom example file
+zenv init --example .env.template
+
+# Custom output path
+zenv init --schema config/env.schema.json
+
+# Both custom
+zenv init --example .env.sample --schema schemas/env.json
+```
+
+### How It Works
+
+1. Reads each line from the example file
+2. Parses `KEY=value` pairs
+3. Infers types from values:
+   - Numbers without decimals -> `int`
+   - Numbers with decimals -> `float`
+   - `true`/`false`/`1`/`0` -> `bool`
+   - URLs (http://, https://) -> `url`
+   - Everything else -> `string`
+4. Marks all variables as `required: true`
+5. Writes the schema file
+
+### Output
+
+```
+zenv: wrote schema to env.schema.json
+```
+
+### Type Inference Examples
+
+| Value in .env.example | Inferred Type |
+|-----------------------|---------------|
+| `PORT=3000` | int |
+| `RATE=1.5` | float |
+| `DEBUG=true` | bool |
+| `ENABLED=0` | bool |
+| `URL=https://example.com` | url |
+| `NAME=myapp` | string |
+
+### After Running Init
+
+The generated schema is a starting point. You should:
+
+1. Review inferred types (some might need adjustment)
+2. Add descriptions to each variable
+3. Set appropriate `required` values
+4. Add `default` values where needed
+5. Convert strings to `enum` where applicable
+
+---
+
+## Global Options
+
+| Option | Description |
+|--------|-------------|
+| `--help`, `-h` | Show help message |
+| `--version`, `-V` | Show version |
+
+```bash
+zenv --help
+zenv --version
+zenv check --help
+zenv docs --help
+zenv init --help
+```
+
+---
+
+[Back to Home](Home) | [Previous: Schema Format](Schema-Format) | [Next: CI Integration](CI-Integration)
