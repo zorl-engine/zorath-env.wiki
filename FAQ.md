@@ -47,13 +47,17 @@ Yes! zenv is language-agnostic. It validates `.env` files (plain text) against J
 
 ### How do I install zenv?
 
+**Easiest (no Rust needed):**
+Download from [Releases](https://github.com/zorl-engine/zorath-env/releases/latest)
+
+**With Rust:**
 ```bash
 cargo install zorath-env
 ```
 
 ### I don't have Rust installed. Can I still use zenv?
 
-Currently, you need Rust to install via cargo. Pre-built binaries are planned for future releases.
+Yes! Download pre-built binaries from the [Releases page](https://github.com/zorl-engine/zorath-env/releases/latest). Available for Linux, macOS (Intel & ARM), and Windows.
 
 ### How do I update zenv?
 
