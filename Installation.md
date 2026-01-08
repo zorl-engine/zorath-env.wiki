@@ -8,20 +8,25 @@ No Rust required! Download the binary for your platform:
 
 1. Go to [Releases](https://github.com/zorl-engine/zorath-env/releases/latest)
 2. Download the binary for your OS:
-   - **Linux:** `zenv-linux-x64`
-   - **macOS Intel:** `zenv-macos-x64`
-   - **macOS Apple Silicon:** `zenv-macos-arm64`
-   - **Windows:** `zenv-windows-x64.exe`
+   - **Linux:** `zenv-linux`
+   - **macOS Intel:** `zenv-macos-intel`
+   - **macOS Apple Silicon:** `zenv-macos-arm`
+   - **Windows:** `zenv.exe`
 3. Make it executable (Unix only):
    ```bash
-   chmod +x zenv-linux-x64
+   chmod +x zenv-linux
    ```
 4. Move to your PATH:
    ```bash
-   # Linux/macOS
-   sudo mv zenv-linux-x64 /usr/local/bin/zenv
+   # Linux
+   sudo mv zenv-linux /usr/local/bin/zenv
 
-   # Windows - move to a folder in your PATH, or add folder to PATH
+   # macOS
+   sudo mv zenv-macos-intel /usr/local/bin/zenv
+   # or for Apple Silicon:
+   sudo mv zenv-macos-arm /usr/local/bin/zenv
+
+   # Windows - move zenv.exe to a folder in your PATH
    ```
 
 ### Platform Security Notes
@@ -44,16 +49,16 @@ To proceed, either:
 - Right-click the file and select **"Open"**, then click **"Open"** again
 - Or remove the quarantine attribute:
   ```bash
-  xattr -d com.apple.quarantine zenv-macos-x64
+  xattr -d com.apple.quarantine zenv-macos-intel
   # or for Apple Silicon:
-  xattr -d com.apple.quarantine zenv-macos-arm64
+  xattr -d com.apple.quarantine zenv-macos-arm
   ```
 
 **Linux:**
 
 No warning, but you must make the binary executable:
 ```bash
-chmod +x zenv-linux-x64
+chmod +x zenv-linux
 ```
 
 ---
@@ -64,7 +69,7 @@ These warnings are normal for unsigned binaries. The binaries are safe - they're
 
 ```bash
 zenv --version
-# zenv 0.1.1
+# zenv 0.1.2
 ```
 
 ---
