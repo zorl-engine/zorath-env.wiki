@@ -24,17 +24,41 @@ No Rust required! Download the binary for your platform:
    # Windows - move to a folder in your PATH, or add folder to PATH
    ```
 
-### Windows SmartScreen Warning
+### Platform Security Notes
+
+**Windows (SmartScreen):**
 
 When running the Windows binary for the first time, you may see:
 
 > "Windows protected your PC - Microsoft Defender SmartScreen prevented an unrecognized app from starting."
 
-This is normal for unsigned binaries. To proceed:
+To proceed:
 1. Click **"More info"**
 2. Click **"Run anyway"**
 
-The binary is safe - it's just not code-signed (certificates cost ~$300/year).
+**macOS (Gatekeeper):**
+
+You may see: "cannot be opened because the developer cannot be verified"
+
+To proceed, either:
+- Right-click the file and select **"Open"**, then click **"Open"** again
+- Or remove the quarantine attribute:
+  ```bash
+  xattr -d com.apple.quarantine zenv-macos-x64
+  # or for Apple Silicon:
+  xattr -d com.apple.quarantine zenv-macos-arm64
+  ```
+
+**Linux:**
+
+No warning, but you must make the binary executable:
+```bash
+chmod +x zenv-linux-x64
+```
+
+---
+
+These warnings are normal for unsigned binaries. The binaries are safe - they're just not code-signed (certificates cost ~$300/year).
 
 ### Verify Installation
 
