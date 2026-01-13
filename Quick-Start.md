@@ -80,6 +80,16 @@ By default, zenv looks for:
 | `.env.example` | Template for new developers |
 | `env.schema.json` | The schema (source of truth) |
 
+### Env File Fallback
+
+If `.env` doesn't exist, zenv automatically checks:
+
+1. `.env.local`
+2. `.env.development`
+3. `.env.development.local`
+
+This is useful for Next.js and other frameworks that use `.env.local` for secrets.
+
 ## Custom Paths
 
 Override default paths:

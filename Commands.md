@@ -1,6 +1,6 @@
 # Commands
 
-zenv has three main commands: `check`, `docs`, and `init`.
+zenv has four main commands: `check`, `docs`, `init`, and `version`.
 
 ## zenv check
 
@@ -197,6 +197,54 @@ The generated schema is a starting point. You should:
 
 ---
 
+## zenv version
+
+Shows the installed version and optionally checks for updates.
+
+### Usage
+
+```bash
+zenv version [OPTIONS]
+```
+
+### Options
+
+| Option | Description | Default |
+|--------|-------------|---------|
+| `--check-update` | Query crates.io for latest version | `false` |
+
+### Examples
+
+```bash
+# Show installed version
+zenv version
+
+# Check for updates
+zenv version --check-update
+```
+
+### Output Examples
+
+**Version only:**
+```
+zenv v0.2.2
+```
+
+**With update check (up to date):**
+```
+zenv v0.2.2
+You are on the latest version.
+```
+
+**With update check (update available):**
+```
+zenv v0.2.1
+Latest: v0.2.2 (update available)
+Run: cargo install zorath-env --force
+```
+
+---
+
 ## Global Options
 
 | Option | Description |
@@ -210,6 +258,7 @@ zenv --version
 zenv check --help
 zenv docs --help
 zenv init --help
+zenv version --help
 ```
 
 ---

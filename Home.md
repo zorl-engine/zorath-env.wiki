@@ -31,7 +31,9 @@ Welcome to the **zenv** wiki! zenv is a tiny, fast CLI that validates `.env` fil
 - **Multiline Values** - Quoted strings can span multiple lines
 - **Escape Sequences** - Support for `\n`, `\t`, `\r`, `\\`, `\"` in double quotes
 - **Schema Inheritance** - Extend base schemas with `extends`
-- **Documentation Generation** - Generate Markdown docs from schema
+- **Documentation Generation** - Generate Markdown or JSON docs from schema
+- **Env File Fallback** - Auto-detects `.env.local`, `.env.development` when `.env` missing
+- **Version Check** - Check for updates with `zenv version --check-update`
 - **CI-Friendly** - Exit codes for pass/fail
 - **Language Agnostic** - Works with any stack (Node, Python, Go, Ruby, Rust, Java, PHP)
 - **Zero Dependencies** - Single binary, no runtime required
