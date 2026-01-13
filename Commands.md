@@ -67,7 +67,7 @@ zenv check failed:
 
 ## zenv docs
 
-Generates Markdown documentation from the schema.
+Generates documentation from the schema in Markdown or JSON format.
 
 ### Usage
 
@@ -80,18 +80,25 @@ zenv docs [OPTIONS]
 | Option | Description | Default |
 |--------|-------------|---------|
 | `--schema <PATH>` | Path to schema file | `env.schema.json` |
+| `--format <FORMAT>` | Output format: `markdown`, `md`, or `json` | `markdown` |
 
 ### Examples
 
 ```bash
-# Output to terminal
+# Output Markdown to terminal
 zenv docs
 
-# Save to file
+# Save Markdown to file
 zenv docs > ENVIRONMENT.md
 
 # Custom schema path
 zenv docs --schema config/env.schema.json > docs/ENV.md
+
+# Output as JSON (for tooling integration)
+zenv docs --format json
+
+# Save JSON to file
+zenv docs --format json > schema-docs.json
 ```
 
 ### Output Format
