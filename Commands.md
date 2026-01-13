@@ -18,6 +18,7 @@ zenv check [OPTIONS]
 |--------|-------------|---------|
 | `--env <PATH>` | Path to .env file | `.env` |
 | `--schema <PATH>` | Path to schema file | `env.schema.json` |
+| `--allow-missing-env` | Allow missing .env file (validates schema defaults/required only) | `true` |
 
 ### Examples
 
@@ -33,6 +34,9 @@ zenv check --schema config/env.schema.json
 
 # Both custom
 zenv check --env .env.staging --schema config/env.schema.json
+
+# Require .env file to exist (fail if missing)
+zenv check --allow-missing-env=false
 ```
 
 ### Exit Codes
