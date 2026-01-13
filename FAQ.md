@@ -170,6 +170,82 @@ Use the `enum` type:
 
 ---
 
+## .env Features
+
+### How does variable interpolation work?
+
+Reference other variables using `${VAR}` or `$VAR` syntax:
+
+```env
+BASE_URL=https://api.example.com
+API_ENDPOINT=${BASE_URL}/v2
+GREETING=Hello $USER!
+```
+
+zenv expands references before validation. Circular references are detected and reported as errors.
+
+### Can I use multiline values?
+
+Yes! Use quoted strings for multiline values:
+
+```env
+SSH_KEY="-----BEGIN RSA PRIVATE KEY-----
+MIIEowIBAAKCAQEA...
+-----END RSA PRIVATE KEY-----"
+
+MESSAGE='Line 1
+Line 2
+Line 3'
+```
+
+### What escape sequences are supported?
+
+In double-quoted strings:
+
+| Escape | Result |
+|--------|--------|
+| `\n` | newline |
+| `\t` | tab |
+| `\r` | carriage return |
+| `\\` | backslash |
+| `\"` | double quote |
+
+Single-quoted strings are literal (no escape processing).
+
+### How do I add validation rules?
+
+Use the `validate` field in your schema:
+
+```json
+{
+  "PORT": {
+    "type": "int",
+    "validate": { "min": 1024, "max": 65535 }
+  },
+  "API_KEY": {
+    "type": "string",
+    "validate": { "min_length": 32, "pattern": "^sk_" }
+  }
+}
+```
+
+See [Schema Format - Validation Rules](Schema-Format#validation-rules) for details.
+
+### How does schema inheritance work?
+
+Use `extends` to inherit from a base schema:
+
+```json
+{
+  "extends": "base.schema.json",
+  "EXTRA_VAR": { "type": "string" }
+}
+```
+
+Child schemas inherit all parent variables and can override them.
+
+---
+
 ## Troubleshooting
 
 ### "zenv: command not found"

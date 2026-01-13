@@ -24,6 +24,7 @@ The `env.schema.json` file defines your environment variables, their types, requ
 | `default` | any | No | Default value if not provided |
 | `description` | string | No | Human-readable description |
 | `values` | array | Only for enum | Allowed values for enum type |
+| `validate` | object | No | Custom validation rules (see below) |
 
 ## Supported Types
 
@@ -92,8 +93,8 @@ Boolean true/false values.
 }
 ```
 
-**Valid:** `true`, `false`, `1`, `0`, `yes`, `no`
-**Invalid:** `TRUE`, `False`, `enabled`
+**Valid:** `true`, `false`, `1`, `0`, `yes`, `no`, `TRUE`, `False` (case-insensitive)
+**Invalid:** `enabled`, `maybe`, `on`
 
 ### `url`
 
@@ -177,6 +178,125 @@ One of a predefined set of values.
   }
 }
 ```
+
+## Validation Rules
+
+Add custom validation constraints with the `validate` field:
+
+### For `int` type
+
+| Rule | Description |
+|------|-------------|
+| `min` | Minimum value (inclusive) |
+| `max` | Maximum value (inclusive) |
+
+```json
+{
+  "PORT": {
+    "type": "int",
+    "validate": {
+      "min": 1024,
+      "max": 65535
+    },
+    "description": "Server port (unprivileged range)"
+  }
+}
+```
+
+### For `float` type
+
+| Rule | Description |
+|------|-------------|
+| `min_value` | Minimum value (inclusive) |
+| `max_value` | Maximum value (inclusive) |
+
+```json
+{
+  "RATE": {
+    "type": "float",
+    "validate": {
+      "min_value": 0.0,
+      "max_value": 1.0
+    },
+    "description": "Rate between 0 and 1"
+  }
+}
+```
+
+### For `string` type
+
+| Rule | Description |
+|------|-------------|
+| `min_length` | Minimum string length |
+| `max_length` | Maximum string length |
+| `pattern` | Regex pattern to match |
+
+```json
+{
+  "API_KEY": {
+    "type": "string",
+    "validate": {
+      "min_length": 32,
+      "pattern": "^sk_"
+    },
+    "description": "API key (must start with sk_ and be at least 32 chars)"
+  }
+}
+```
+
+## Schema Inheritance
+
+Schemas can extend other schemas using the `extends` field. Child schemas inherit all variables from the parent and can override or add new ones.
+
+### Basic Example
+
+**base.schema.json:**
+```json
+{
+  "DATABASE_URL": {
+    "type": "url",
+    "required": true,
+    "description": "Database connection"
+  },
+  "DEBUG": {
+    "type": "bool",
+    "default": false
+  }
+}
+```
+
+**production.schema.json:**
+```json
+{
+  "extends": "base.schema.json",
+  "REDIS_URL": {
+    "type": "url",
+    "required": true,
+    "description": "Redis for caching"
+  },
+  "DEBUG": {
+    "type": "bool",
+    "default": false,
+    "description": "Always disabled in production"
+  }
+}
+```
+
+The production schema will have: `DATABASE_URL`, `DEBUG` (overridden), and `REDIS_URL`.
+
+### Multi-Level Inheritance
+
+Schemas can form inheritance chains:
+
+```
+base.schema.json
+    |
+    +-- common.schema.json (extends base)
+            |
+            +-- production.schema.json (extends common)
+```
+
+Circular inheritance is detected and will produce an error.
 
 ## Best Practices
 
