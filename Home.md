@@ -60,4 +60,4 @@ zenv docs > ENVIRONMENT.md
 
 ---
 
-Built by [Zorath LLC](https://www.edgeurl.io/p/rex0lux)
+Built by [Zorath LLC](https://github.com/zorl-engine)

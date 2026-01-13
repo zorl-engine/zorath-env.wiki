@@ -305,7 +305,6 @@ Yes! Fork the repo, make changes, and submit a PR. See the README for contributi
 ## Support
 
 - **GitHub Issues:** [Report bugs](https://github.com/zorl-engine/zorath-env/issues)
-- **Contact:** [edgeurl.io/p/rex0lux](https://www.edgeurl.io/p/rex0lux)
 
 ---
 
