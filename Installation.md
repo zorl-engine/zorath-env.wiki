@@ -69,7 +69,7 @@ These warnings are normal for unsigned binaries. The binaries are safe - they're
 
 ```bash
 zenv --version
-# zenv 0.1.2
+# zenv 0.2.1
 ```
 
 ---
