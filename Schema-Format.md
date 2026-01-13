@@ -296,7 +296,7 @@ base.schema.json
             +-- production.schema.json (extends common)
 ```
 
-Circular inheritance is detected and will produce an error.
+Inheritance supports up to 10 levels of depth. Circular inheritance is detected and will produce an error.
 
 ## Best Practices
 

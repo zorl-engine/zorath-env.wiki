@@ -63,6 +63,8 @@ zenv check failed:
 - OLD_VAR: not in schema (unknown key)
 ```
 
+When unknown variables are found in your `.env` that are not in the schema, zenv will show a helpful tip suggesting you update your schema.
+
 ---
 
 ## zenv docs

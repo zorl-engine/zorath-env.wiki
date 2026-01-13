@@ -90,6 +90,26 @@ If `.env` doesn't exist, zenv automatically checks:
 
 This is useful for Next.js and other frameworks that use `.env.local` for secrets.
 
+## .env File Syntax
+
+### Comments
+
+Full-line and inline comments are supported:
+
+```env
+# This is a full-line comment
+DATABASE_URL=postgres://localhost/db  # inline comment
+```
+
+### Export Prefix
+
+Shell-style export prefix is supported for compatibility:
+
+```env
+export DATABASE_URL=postgres://localhost/db
+export NODE_ENV=development
+```
+
 ## Custom Paths
 
 Override default paths:

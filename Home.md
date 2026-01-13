@@ -32,7 +32,9 @@ Welcome to the **zenv** wiki! zenv is a tiny, fast CLI that validates `.env` fil
 - **Variable Interpolation** - Reference other variables with `${VAR}` or `$VAR`
 - **Multiline Values** - Quoted strings can span multiple lines
 - **Escape Sequences** - Support for `\n`, `\t`, `\r`, `\\`, `\"` in double quotes
-- **Schema Inheritance** - Extend base schemas with `extends`
+- **Comments** - Full-line and inline comments supported
+- **Export Prefix** - Shell-style `export VAR=value` syntax supported
+- **Schema Inheritance** - Extend base schemas with `extends` (up to 10 levels)
 - **Documentation Generation** - Generate Markdown or JSON docs from schema
 - **Env File Fallback** - Auto-detects `.env.local`, `.env.development` when `.env` missing
 - **Version Check** - Check for updates with `zenv version --check-update`
