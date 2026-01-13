@@ -1,5 +1,7 @@
 # Installation
 
+**Package:** `zorath-env` | **Binary:** `zenv`
+
 zenv is distributed as a single binary with no runtime dependencies.
 
 ## Download Pre-built Binary (Easiest)
@@ -69,7 +71,7 @@ These warnings are normal for unsigned binaries. The binaries are safe - they're
 
 ```bash
 zenv --version
-# zenv 0.2.1
+# zenv 0.2.2
 ```
 
 ---

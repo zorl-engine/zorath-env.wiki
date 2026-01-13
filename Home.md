@@ -1,5 +1,7 @@
 # zenv - Schema-based .env Validation
 
+**Package:** `zorath-env` | **Binary:** `zenv`
+
 Welcome to the **zenv** wiki! zenv is a tiny, fast CLI that validates `.env` files against a JSON schema and generates documentation.
 
 ## Why zenv?
@@ -53,6 +55,10 @@ zenv check
 # Generate docs
 zenv docs > ENVIRONMENT.md
 ```
+
+## Privacy
+
+zenv runs locally. No uploads, no secrets fetching, no phoning home.
 
 ## Links
 
