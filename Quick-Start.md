@@ -130,6 +130,7 @@ zenv init --example .env.template
 - [Learn the schema format](Schema-Format)
 - [Explore all commands](Commands)
 - [Set up CI integration](CI-Integration)
+- [Full documentation at zorl.cloud](https://zorl.cloud/zenv/docs)
 
 ---
 

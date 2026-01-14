@@ -64,10 +64,12 @@ zenv runs locally. No uploads, no secrets fetching, no phoning home.
 
 ## Links
 
+- [Official Site](https://zorl.cloud)
+- [Documentation](https://zorl.cloud/zenv/docs)
 - [GitHub Repository](https://github.com/zorl-engine/zorath-env)
 - [crates.io Package](https://crates.io/crates/zorath-env)
 - [Report Issues](https://github.com/zorl-engine/zorath-env/issues)
 
 ---
 
-Built by [Zorath LLC](https://github.com/zorl-engine)
+Built by [Zorath LLC](https://zorl.cloud)
