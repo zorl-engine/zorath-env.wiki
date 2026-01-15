@@ -1,6 +1,6 @@
 # Commands
 
-zenv has four main commands: `check`, `docs`, `init`, and `version`.
+zenv has six commands: `check`, `docs`, `init`, `version`, `completions`, and `example`.
 
 ## zenv check
 
@@ -229,20 +229,131 @@ zenv version --check-update
 
 **Version only:**
 ```
-zenv v0.2.2
+zenv v0.3.1
 ```
 
 **With update check (up to date):**
 ```
-zenv v0.2.2
+zenv v0.3.1
 You are on the latest version.
 ```
 
 **With update check (update available):**
 ```
-zenv v0.2.1
-Latest: v0.2.2 (update available)
+zenv v0.3.0
+Latest: v0.3.1 (update available)
 Run: cargo install zorath-env --force
+```
+
+---
+
+## zenv completions
+
+Generates shell completions for bash, zsh, fish, and PowerShell.
+
+### Usage
+
+```bash
+zenv completions <SHELL>
+```
+
+### Supported Shells
+
+| Shell | Value |
+|-------|-------|
+| Bash | `bash` |
+| Zsh | `zsh` |
+| Fish | `fish` |
+| PowerShell | `powershell` |
+
+### Examples
+
+```bash
+# Generate bash completions
+zenv completions bash > /etc/bash_completion.d/zenv
+
+# Generate zsh completions
+zenv completions zsh > ~/.zfunc/_zenv
+
+# Generate fish completions
+zenv completions fish > ~/.config/fish/completions/zenv.fish
+
+# Generate PowerShell completions
+zenv completions powershell > zenv.ps1
+
+# Or evaluate directly in current shell
+eval "$(zenv completions bash)"
+```
+
+### Output
+
+Outputs the completion script to stdout. Redirect to appropriate file for your shell.
+
+---
+
+## zenv example
+
+Generates a `.env.example` file from a schema (reverse of `init`).
+
+### Usage
+
+```bash
+zenv example [OPTIONS]
+```
+
+### Options
+
+| Option | Description | Default |
+|--------|-------------|---------|
+| `--schema <PATH>` | Path to schema file | `env.schema.json` |
+| `--output <PATH>` | Output file path (stdout if not specified) | stdout |
+| `--include-defaults` | Include default values in generated file | `false` |
+
+### Examples
+
+```bash
+# Output to terminal
+zenv example
+
+# Write to file
+zenv example --output .env.example
+
+# Include default values
+zenv example --include-defaults
+
+# Custom schema, write to file with defaults
+zenv example --schema config/env.schema.json --output .env.example --include-defaults
+```
+
+### Output Format
+
+```env
+# DATABASE_URL (url, required)
+# Primary database connection string
+DATABASE_URL=
+
+# NODE_ENV (enum: development, staging, production, required)
+# Runtime environment
+# Default: development
+NODE_ENV=
+
+# PORT (int, optional)
+# HTTP server port
+# Default: 3000
+PORT=
+```
+
+With `--include-defaults`:
+
+```env
+# DATABASE_URL (url, required)
+DATABASE_URL=
+
+# NODE_ENV (enum: development, staging, production, required)
+NODE_ENV=development
+
+# PORT (int, optional)
+PORT=3000
 ```
 
 ---

@@ -4,7 +4,55 @@ zenv is designed to work in CI/CD pipelines. It exits with code `1` on validatio
 
 ## GitHub Actions
 
-### Basic Setup
+### Official GitHub Action (Recommended)
+
+The easiest way to use zenv in GitHub Actions:
+
+```yaml
+- name: Validate environment
+  uses: zorl-engine/zorath-env/.github/actions/zenv-action@main
+  with:
+    schema: env.schema.json
+    env-file: .env.example
+```
+
+**Inputs:**
+
+| Input | Description | Default |
+|-------|-------------|---------|
+| `schema` | Path to schema file | `env.schema.json` |
+| `env-file` | Path to .env file | `.env` |
+| `allow-missing-env` | Allow missing .env file | `true` |
+| `version` | zenv version to use | `latest` |
+
+**Outputs:**
+
+| Output | Description |
+|--------|-------------|
+| `valid` | `true` if validation passed |
+| `errors` | JSON array of error messages |
+
+**Using Outputs:**
+
+```yaml
+- name: Validate environment
+  id: zenv
+  uses: zorl-engine/zorath-env/.github/actions/zenv-action@main
+  continue-on-error: true
+  with:
+    schema: env.schema.json
+    env-file: .env.example
+
+- name: Handle validation result
+  if: steps.zenv.outputs.valid == 'false'
+  run: |
+    echo "Validation failed!"
+    echo "Errors: ${{ steps.zenv.outputs.errors }}"
+```
+
+---
+
+### Manual Setup (Alternative)
 
 ```yaml
 # .github/workflows/ci.yml
