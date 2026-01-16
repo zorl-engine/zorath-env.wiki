@@ -1,75 +1,79 @@
-# zenv - Schema-based .env Validation
+# zenv Wiki
 
-**Package:** `zorath-env` | **Binary:** `zenv`
+Welcome to the **zenv** documentation wiki.
 
-Welcome to the **zenv** wiki! zenv is a tiny, fast CLI that validates `.env` files against a JSON schema and generates documentation.
+**Package:** `zorath-env` | **Binary:** `zenv` | **Version:** 0.3.2
 
-## Why zenv?
+## What is zenv?
 
-- `.env` files drift between environments
-- Teams don't know what variables are required or what format they need
-- CI fails late due to missing or malformed env vars
-- Documentation goes stale
+zenv is a lightweight command-line tool for validating `.env` files against JSON schemas and generating documentation.
 
-**zenv makes your schema the source of truth.**
+## The Problem
 
-## Quick Links
+Environment configuration files commonly suffer from:
 
-| Page | Description |
-|------|-------------|
-| [Installation](Installation) | How to install zenv |
-| [Quick Start](Quick-Start) | Get running in 3 steps |
-| [Schema Format](Schema-Format) | Full schema specification |
-| [Commands](Commands) | CLI command reference |
-| [CI Integration](CI-Integration) | Use zenv in your CI pipeline |
-| [FAQ](FAQ) | Frequently asked questions |
+- Variables diverge across different deployment environments
+- Team members lack clarity on required variables or expected formats
+- CI pipelines fail late when environment variables are missing or malformed
+- Documentation becomes outdated and unreliable
+- Secrets accidentally leak into committed files
 
-## Features
+**The solution:** zenv makes your schema the source of truth.
 
-- **Type Validation** - string, int, float, bool, url, enum
-- **Required/Optional** - Mark variables as required with defaults
-- **Validation Rules** - min/max, length limits, regex patterns
-- **Variable Interpolation** - Reference other variables with `${VAR}` or `$VAR`
-- **Multiline Values** - Quoted strings can span multiple lines
-- **Escape Sequences** - Support for `\n`, `\t`, `\r`, `\\`, `\"` in double quotes
-- **Comments** - Full-line and inline comments supported
-- **Export Prefix** - Shell-style `export VAR=value` syntax supported
-- **Schema Inheritance** - Extend base schemas with `extends` (up to 10 levels)
-- **Documentation Generation** - Generate Markdown or JSON docs from schema
-- **Env File Fallback** - Auto-detects `.env.local`, `.env.development` when `.env` missing
-- **Version Check** - Check for updates with `zenv version --check-update`
-- **CI-Friendly** - Exit codes for pass/fail
-- **Language Agnostic** - Works with any stack (Node, Python, Go, Ruby, Rust, Java, PHP)
-- **Zero Dependencies** - Single binary, no runtime required
+## Core Features
 
-## Example
+- **Type validation** for strings, integers, floats, booleans, URLs, and enums
+- **Required and optional** variable designation with default values
+- **Validation rules** including min/max constraints, length limits, and regex patterns
+- **Secret detection** to catch accidentally committed credentials
+- **Env file comparison** to diff environments and catch drift
+- **Variable interpolation** using `${VAR}` or `$VAR` syntax
+- **Multiline values** with quoted string support
+- **Escape sequences** like `\n`, `\t`, `\r` in double quotes
+- **Comments** both full-line and inline
+- **Shell export syntax** for `export VAR=value` format
+- **Schema inheritance** extending base schemas up to 10 levels deep
+- **Markdown/JSON documentation** generation
+- **Automatic fallback** detection for `.env.local` and `.env.development`
+- **Update checking** via `zenv version --check-update`
+- **Shell completions** for bash, zsh, fish, and PowerShell
+- **Language-agnostic** compatibility with any tech stack
+- **Zero dependencies** as a single standalone binary
+
+## Quick Start
 
 ```bash
-# Install
 cargo install zorath-env
-
-# Create schema from .env.example
 zenv init
-
-# Validate your .env
 zenv check
-
-# Generate docs
 zenv docs > ENVIRONMENT.md
 ```
 
 ## Privacy
 
-zenv runs locally. No uploads, no secrets fetching, no phoning home.
+zenv runs entirely locally. No uploads, no secret fetching, no phoning home.
+
+## Wiki Pages
+
+- [Installation](Installation) - How to install zenv
+- [Quick Start](Quick-Start) - Get up and running in minutes
+- [Schema Format](Schema-Format) - Define your environment schema
+- [Commands](Commands) - All available commands
+- [CI Integration](CI-Integration) - Use zenv in your CI/CD pipeline
+- [FAQ](FAQ) - Frequently asked questions
 
 ## Links
 
 - [Official Site](https://zorl.cloud)
 - [Documentation](https://zorl.cloud/zenv/docs)
-- [GitHub Repository](https://github.com/zorl-engine/zorath-env)
-- [crates.io Package](https://crates.io/crates/zorath-env)
-- [Report Issues](https://github.com/zorl-engine/zorath-env/issues)
+- [GitHub](https://github.com/zorl-engine/zorath-env)
+- [crates.io](https://crates.io/crates/zorath-env)
+- [Issues](https://github.com/zorl-engine/zorath-env/issues)
+
+## Community
+
+- [Reddit: r/zorath_env](https://www.reddit.com/r/zorath_env/)
 
 ---
 
-Built by [Zorath LLC](https://zorl.cloud)
+**Built by [Zorath LLC](https://zorl.cloud) - Infrastructure for builders.**

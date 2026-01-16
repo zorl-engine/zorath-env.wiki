@@ -1,6 +1,6 @@
 # Quick Start
 
-Get zenv running in 3 steps.
+Get zenv up and running in three steps.
 
 ## Step 1: Install
 
@@ -8,7 +8,11 @@ Get zenv running in 3 steps.
 cargo install zorath-env
 ```
 
+Or download a [pre-built binary](https://github.com/zorl-engine/zorath-env/releases/latest).
+
 ## Step 2: Create a Schema
+
+### Option A: Auto-generate from .env.example
 
 If you have a `.env.example` file:
 
@@ -16,9 +20,11 @@ If you have a `.env.example` file:
 zenv init
 ```
 
-This creates `env.schema.json` with inferred types from your `.env.example`.
+This creates `env.schema.json` with inferred types.
 
-**Or create manually:**
+### Option B: Write manually
+
+Create `env.schema.json`:
 
 ```json
 {
@@ -48,12 +54,12 @@ This creates `env.schema.json` with inferred types from your `.env.example`.
 zenv check
 ```
 
-**Success output:**
+**Success:**
 ```
 zenv: OK
 ```
 
-**Error output:**
+**Errors:**
 ```
 zenv check failed:
 
@@ -62,57 +68,74 @@ zenv check failed:
 - API_KEY: missing (required)
 ```
 
-## Bonus: Generate Documentation
+## Bonus Commands
+
+### Generate documentation
 
 ```bash
 zenv docs > ENVIRONMENT.md
 ```
 
-Creates a Markdown file documenting all your environment variables.
+### Generate .env.example from schema
 
-## File Locations
+```bash
+zenv example --output .env.example
+```
 
-By default, zenv looks for:
+### Check for accidentally committed secrets
+
+```bash
+zenv check --detect-secrets
+```
+
+### Compare two .env files
+
+```bash
+zenv diff .env.development .env.production
+```
+
+## File Structure
 
 | File | Purpose |
 |------|---------|
-| `.env` | Your actual environment variables |
-| `.env.example` | Template for new developers |
-| `env.schema.json` | The schema (source of truth) |
+| `.env` | Actual environment variables (gitignored) |
+| `.env.example` | Template for developers (committed) |
+| `env.schema.json` | Schema - source of truth (committed) |
 
 ### Env File Fallback
 
-If `.env` doesn't exist, zenv automatically checks:
+When `.env` doesn't exist, zenv automatically tries:
 
 1. `.env.local`
 2. `.env.development`
 3. `.env.development.local`
 
-This is useful for Next.js and other frameworks that use `.env.local` for secrets.
+Useful for Next.js and similar frameworks.
 
-## .env File Syntax
+## .env Syntax
 
 ### Comments
 
-Full-line and inline comments are supported:
-
 ```env
-# This is a full-line comment
+# Full-line comment
 DATABASE_URL=postgres://localhost/db  # inline comment
 ```
 
-### Export Prefix
-
-Shell-style export prefix is supported for compatibility:
+### Export prefix
 
 ```env
 export DATABASE_URL=postgres://localhost/db
 export NODE_ENV=development
 ```
 
-## Custom Paths
+### Variable interpolation
 
-Override default paths:
+```env
+BASE_URL=https://api.example.com
+API_ENDPOINT=${BASE_URL}/v2
+```
+
+## Custom Paths
 
 ```bash
 # Custom .env location
@@ -127,10 +150,9 @@ zenv init --example .env.template
 
 ## Next Steps
 
-- [Learn the schema format](Schema-Format)
-- [Explore all commands](Commands)
-- [Set up CI integration](CI-Integration)
-- [Full documentation at zorl.cloud](https://zorl.cloud/zenv/docs)
+- [Schema Format](Schema-Format) - Learn the full schema syntax
+- [Commands](Commands) - All available commands
+- [CI Integration](CI-Integration) - Automate validation in your pipeline
 
 ---
 

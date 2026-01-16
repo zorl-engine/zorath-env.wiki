@@ -1,12 +1,10 @@
 # CI Integration
 
-zenv is designed to work in CI/CD pipelines. It exits with code `1` on validation failure, making it perfect for automated checks.
+zenv integrates into CI/CD pipelines with exit code `1` on validation failure.
 
 ## GitHub Actions
 
 ### Official GitHub Action (Recommended)
-
-The easiest way to use zenv in GitHub Actions:
 
 ```yaml
 - name: Validate environment
@@ -22,7 +20,7 @@ The easiest way to use zenv in GitHub Actions:
 |-------|-------------|---------|
 | `schema` | Path to schema file | `env.schema.json` |
 | `env-file` | Path to .env file | `.env` |
-| `allow-missing-env` | Allow missing .env file | `true` |
+| `allow-missing-env` | Allow missing .env | `true` |
 | `version` | zenv version to use | `latest` |
 
 **Outputs:**
@@ -32,31 +30,10 @@ The easiest way to use zenv in GitHub Actions:
 | `valid` | `true` if validation passed |
 | `errors` | JSON array of error messages |
 
-**Using Outputs:**
+### Full Workflow Example
 
 ```yaml
-- name: Validate environment
-  id: zenv
-  uses: zorl-engine/zorath-env/.github/actions/zenv-action@main
-  continue-on-error: true
-  with:
-    schema: env.schema.json
-    env-file: .env.example
-
-- name: Handle validation result
-  if: steps.zenv.outputs.valid == 'false'
-  run: |
-    echo "Validation failed!"
-    echo "Errors: ${{ steps.zenv.outputs.errors }}"
-```
-
----
-
-### Manual Setup (Alternative)
-
-```yaml
-# .github/workflows/ci.yml
-name: CI
+name: Validate Environment
 
 on:
   push:
@@ -64,64 +41,23 @@ on:
   pull_request:
 
 jobs:
-  validate-env:
+  validate:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Install zenv
-        run: cargo install zorath-env
-
-      - name: Validate environment schema
-        run: zenv check --env .env.example --schema env.schema.json
-```
-
-### With Caching (Faster)
-
-```yaml
-name: CI
-
-on:
-  push:
-    branches: [main]
-  pull_request:
-
-jobs:
-  validate-env:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Cache cargo
-        uses: actions/cache@v3
+      - name: Validate .env
+        uses: zorl-engine/zorath-env/.github/actions/zenv-action@main
         with:
-          path: |
-            ~/.cargo/bin/
-            ~/.cargo/registry/
-            ~/.cargo/git/
-          key: cargo-zenv-${{ runner.os }}
-
-      - name: Install zenv
-        run: |
-          if ! command -v zenv &> /dev/null; then
-            cargo install zorath-env
-          fi
-
-      - name: Validate environment schema
-        run: zenv check --env .env.example --schema env.schema.json
+          schema: env.schema.json
+          env-file: .env.example
 ```
 
 ### Multi-Environment Validation
 
 ```yaml
 jobs:
-  validate-env:
+  validate:
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -129,168 +65,141 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Install zenv
-        run: cargo install zorath-env
-
-      - name: Validate ${{ matrix.env }} environment
-        run: zenv check --env .env.${{ matrix.env }} --schema env.schema.json
+      - name: Validate ${{ matrix.env }}
+        uses: zorl-engine/zorath-env/.github/actions/zenv-action@main
+        with:
+          schema: env.schema.json
+          env-file: .env.${{ matrix.env }}.example
 ```
 
----
-
-## GitLab CI
+### Using Outputs
 
 ```yaml
-# .gitlab-ci.yml
+- name: Validate .env
+  id: validate
+  uses: zorl-engine/zorath-env/.github/actions/zenv-action@main
+  continue-on-error: true
+  with:
+    schema: env.schema.json
+
+- name: Report errors
+  if: steps.validate.outputs.valid == 'false'
+  run: |
+    echo "Validation failed:"
+    echo '${{ steps.validate.outputs.errors }}' | jq -r '.[]'
+```
+
+### Pin to Specific Version
+
+```yaml
+- name: Validate .env
+  uses: zorl-engine/zorath-env/.github/actions/zenv-action@main
+  with:
+    schema: env.schema.json
+    version: '0.3.2'
+```
+
+### With Secret Detection
+
+For manual setup with secret detection:
+
+```yaml
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo install zorath-env
+      - run: zenv check --env .env.example --detect-secrets
+```
+
+## Other CI Platforms
+
+### GitLab CI
+
+```yaml
 validate-env:
   image: rust:latest
-  stage: test
   script:
     - cargo install zorath-env
     - zenv check --env .env.example --schema env.schema.json
-  cache:
-    paths:
-      - /usr/local/cargo/bin/
 ```
 
----
-
-## CircleCI
+### CircleCI
 
 ```yaml
-# .circleci/config.yml
-version: 2.1
-
 jobs:
   validate-env:
     docker:
       - image: rust:latest
     steps:
       - checkout
-      - run:
-          name: Install zenv
-          command: cargo install zorath-env
-      - run:
-          name: Validate env schema
-          command: zenv check --env .env.example --schema env.schema.json
-
-workflows:
-  main:
-    jobs:
-      - validate-env
+      - run: cargo install zorath-env
+      - run: zenv check --env .env.example
 ```
 
----
-
-## Jenkins
+### Jenkins
 
 ```groovy
-// Jenkinsfile
-pipeline {
-    agent any
-
-    stages {
-        stage('Validate Environment') {
-            steps {
-                sh 'cargo install zorath-env'
-                sh 'zenv check --env .env.example --schema env.schema.json'
-            }
-        }
-    }
+stage('Validate Environment') {
+  steps {
+    sh 'cargo install zorath-env'
+    sh 'zenv check --env .env.example'
+  }
 }
 ```
 
----
+### Azure Pipelines
+
+```yaml
+- script: |
+    cargo install zorath-env
+    zenv check --env .env.example
+  displayName: 'Validate environment'
+```
 
 ## Pre-commit Hook
 
-Add validation before every commit:
+Add to `.git/hooks/pre-commit`:
 
 ```bash
 #!/usr/bin/env bash
-# .git/hooks/pre-commit
 set -e
 
 if [ -f "env.schema.json" ]; then
   if command -v zenv >/dev/null 2>&1; then
     echo "Validating environment schema..."
-    zenv check --env .env.example --schema env.schema.json || exit 1
-  else
-    echo "Warning: zenv not installed, skipping env validation"
+    zenv check --env .env.example || exit 1
   fi
 fi
 ```
 
-Make it executable:
-
+Make executable:
 ```bash
 chmod +x .git/hooks/pre-commit
 ```
 
----
-
 ## Docker
 
 ```dockerfile
-# Dockerfile
 FROM rust:latest as builder
 RUN cargo install zorath-env
 
 FROM debian:bookworm-slim
 COPY --from=builder /usr/local/cargo/bin/zenv /usr/local/bin/zenv
-
-# Validate at build time
 COPY env.schema.json .env.example ./
-RUN zenv check --env .env.example --schema env.schema.json
+RUN zenv check --env .env.example
 ```
-
----
 
 ## Best Practices
 
-### 1. Validate .env.example, Not .env
-
-Your `.env` file contains real secrets and shouldn't be in git. Validate `.env.example` instead:
-
-```bash
-zenv check --env .env.example --schema env.schema.json
-```
-
-### 2. Fail Fast
-
-Put env validation early in your pipeline:
-
-```yaml
-jobs:
-  validate:
-    steps:
-      - name: Validate env schema  # Run first!
-        run: zenv check
-
-      - name: Run tests
-        run: npm test
-
-      - name: Build
-        run: npm run build
-```
-
-### 3. Generate Docs in CI
-
-Keep documentation always up to date:
-
-```yaml
-- name: Generate env docs
-  run: |
-    zenv docs --schema env.schema.json > ENVIRONMENT.md
-    git diff --exit-code ENVIRONMENT.md || echo "Warning: ENVIRONMENT.md is out of date"
-```
-
-### 4. Block PRs on Validation Failure
-
-GitHub Actions will automatically fail the PR if zenv exits with code 1.
+1. **Validate .env.example** - Never commit real `.env` files
+2. **Fail fast** - Run validation early in your pipeline
+3. **Use secret detection** - Add `--detect-secrets` to catch leaked credentials
+4. **Multi-environment** - Validate all environment configs
+5. **Generate docs** - Keep documentation in sync with `zenv docs`
+6. **Pin versions** - Use specific versions for reproducible builds
 
 ---
 
