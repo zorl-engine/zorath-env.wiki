@@ -22,6 +22,7 @@ zenv check [OPTIONS]
 | `--schema <PATH>` | Path to schema file | `env.schema.json` |
 | `--allow-missing-env` | Allow missing .env file | `true` |
 | `--detect-secrets` | Scan for potential secrets | `false` |
+| `--no-cache` | Skip schema cache (for remote schemas) | `false` |
 
 ### Examples
 
@@ -43,6 +44,12 @@ zenv check --allow-missing-env=false
 
 # Also scan for potential secrets
 zenv check --detect-secrets
+
+# Use remote schema
+zenv check --schema https://example.com/env.schema.json
+
+# Skip cache for fresh fetch
+zenv check --schema https://example.com/env.schema.json --no-cache
 ```
 
 ### Exit Codes
@@ -123,6 +130,7 @@ zenv diff <FILE_A> <FILE_B> [OPTIONS]
 | Option | Description | Default |
 |--------|-------------|---------|
 | `--schema <PATH>` | Also check schema compliance | None |
+| `--no-cache` | Skip schema cache (for remote schemas) | `false` |
 
 ### Examples
 
@@ -178,6 +186,7 @@ zenv docs [OPTIONS]
 |--------|-------------|---------|
 | `--schema <PATH>` | Path to schema file | `env.schema.json` |
 | `--format <FORMAT>` | Output format: `markdown`, `md`, `json` | `markdown` |
+| `--no-cache` | Skip schema cache (for remote schemas) | `false` |
 
 ### Examples
 
@@ -196,6 +205,9 @@ zenv docs --format json
 
 # Save JSON to file
 zenv docs --format json > schema-docs.json
+
+# Generate from remote schema
+zenv docs --schema https://example.com/env.schema.json
 ```
 
 ### Markdown Output
@@ -290,6 +302,7 @@ zenv example [OPTIONS]
 | `--schema <PATH>` | Path to schema file | `env.schema.json` |
 | `--output <PATH>` | Output file (stdout if not specified) | stdout |
 | `--include-defaults` | Include default values | `false` |
+| `--no-cache` | Skip schema cache (for remote schemas) | `false` |
 
 ### Examples
 
@@ -370,19 +383,19 @@ zenv version --check-update
 
 **Version only:**
 ```
-zenv v0.3.2
+zenv v0.3.3
 ```
 
 **Up to date:**
 ```
-zenv v0.3.2
+zenv v0.3.3
 You are on the latest version.
 ```
 
 **Update available:**
 ```
-zenv v0.3.1
-Latest: v0.3.2 (update available)
+zenv v0.3.2
+Latest: v0.3.3 (update available)
 Run: cargo install zorath-env --force
 ```
 

@@ -2,7 +2,7 @@
 
 Welcome to the **zenv** documentation wiki.
 
-**Package:** `zorath-env` | **Binary:** `zenv` | **Version:** 0.3.2
+**Package:** `zorath-env` | **Binary:** `zenv` | **Version:** 0.3.3
 
 ## What is zenv?
 
@@ -34,6 +34,7 @@ Environment configuration files commonly suffer from:
 - **Shell export syntax** for `export VAR=value` format
 - **Schema inheritance** extending base schemas up to 10 levels deep
 - **Markdown/JSON documentation** generation
+- **Remote schemas** via HTTPS URLs with automatic caching
 - **Automatic fallback** detection for `.env.local` and `.env.development`
 - **Update checking** via `zenv version --check-update`
 - **Shell completions** for bash, zsh, fish, and PowerShell
