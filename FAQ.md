@@ -170,6 +170,110 @@ Use the `enum` type:
 
 ---
 
+## New Features (v0.3.4)
+
+### What is watch mode?
+
+Watch mode (`--watch`) provides continuous validation during development:
+
+```bash
+zenv check --watch
+```
+
+Features:
+- Monitors .env and schema files for changes
+- Delta detection: only shows changed variables
+- Timestamped output for clear tracking
+- Terminal bell on errors
+
+Press `Ctrl+C` to exit.
+
+### How do I compare two .env files?
+
+Use the `diff` command:
+
+```bash
+zenv diff .env.development .env.production
+```
+
+Options:
+- `--schema` - Check both files against schema
+- `--format json` - Machine-readable output
+
+### How do I generate a .env.example from my schema?
+
+Use the `example` command (reverse of `init`):
+
+```bash
+zenv example --output .env.example
+```
+
+Options:
+- `--include-defaults` - Use schema defaults instead of placeholders
+- `--schema` - Specify schema path
+
+### What are type-aware placeholders?
+
+When generating `.env.example`, zenv creates smart placeholder values:
+
+| Key | Placeholder |
+|-----|-------------|
+| `PORT` | `3000` |
+| `DATABASE_URL` | `postgres://user:password@localhost:5432/dbname` |
+| `*_API_KEY` | `your_api_key_here` |
+| `NODE_ENV` | `development` |
+
+### What is smart description inference?
+
+When running `zenv init`, descriptions are auto-generated from key names:
+
+| Key | Description |
+|-----|-------------|
+| `STRIPE_API_KEY` | Stripe API key |
+| `DATABASE_URL` | Database connection string |
+| `PORT` | Port number for network service |
+
+### How do I detect secrets in my .env file?
+
+Use the `--detect-secrets` flag:
+
+```bash
+zenv check --detect-secrets
+```
+
+Detects AWS keys, Stripe tokens, JWT, private keys, and high-entropy strings.
+
+### How do I use remote schemas?
+
+Load schemas from HTTPS URLs:
+
+```bash
+zenv check --schema https://example.com/env.schema.json
+```
+
+Remote schemas are cached for 1 hour. Use `--no-cache` to force refresh.
+
+### What happens with duplicate keys in .env?
+
+zenv warns you with line numbers:
+
+```
+Warning: Duplicate key 'API_KEY' at line 15 (previously defined at line 3)
+```
+
+The last value wins, matching standard .env behavior.
+
+### What are actionable tips?
+
+When unknown keys are found, zenv suggests how to fix them:
+
+```
+Tip: 4 unknown keys found. To add them to your schema:
+  zenv init --example .env --schema env.schema.json
+```
+
+---
+
 ## .env Features
 
 ### How does variable interpolation work?

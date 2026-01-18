@@ -16,7 +16,13 @@ If you have a `.env.example` file:
 zenv init
 ```
 
-This creates `env.schema.json` with inferred types from your `.env.example`.
+This creates `env.schema.json` with inferred types and smart descriptions from your `.env.example`.
+
+**Or generate a .env.example from an existing schema:**
+
+```bash
+zenv example --output .env.example
+```
 
 **Or create manually:**
 
@@ -105,10 +111,20 @@ zenv check --schema config/env.schema.json
 zenv init --example .env.template
 ```
 
+## Bonus: Watch Mode
+
+During development, use watch mode for continuous validation:
+
+```bash
+zenv check --watch
+```
+
+This monitors your `.env` and schema files, revalidating on every change.
+
 ## Next Steps
 
 - [Learn the schema format](Schema-Format)
-- [Explore all commands](Commands)
+- [Explore all 7 commands](Commands) (check, docs, init, diff, example, completions, version)
 - [Set up CI integration](CI-Integration)
 
 ---

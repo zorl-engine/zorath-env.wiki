@@ -298,6 +298,67 @@ base.schema.json
 
 Circular inheritance is detected and will produce an error.
 
+### Remote Schema Inheritance
+
+Schemas can extend remote URLs (HTTPS only):
+
+```json
+{
+  "extends": "https://example.com/base.schema.json",
+  "LOCAL_VAR": { "type": "string" }
+}
+```
+
+Remote schemas are cached for 1 hour. Use `--no-cache` to force a fresh fetch.
+
+## Remote Schemas
+
+Load schemas directly from HTTPS URLs:
+
+```bash
+zenv check --schema https://example.com/env.schema.json
+zenv docs --schema https://raw.githubusercontent.com/org/repo/main/env.schema.json
+```
+
+**Features:**
+- HTTPS only (HTTP rejected for security)
+- Automatic caching with 1-hour TTL
+- `--no-cache` flag to bypass cache
+- Remote schemas can extend other remote schemas
+
+**Cache location:**
+- Windows: `%LOCALAPPDATA%\zorath-env\cache\`
+- Unix: `~/.cache/zorath-env/`
+
+## Documentation Output
+
+When you run `zenv docs`, validation rules are included in the output:
+
+```markdown
+## `PORT`
+- Type: `int` (optional)
+- Default: `3000`
+- Validation: min=1024, max=65535
+
+HTTP server port
+```
+
+This makes documentation automatically reflect your validation constraints.
+
+## Type-Aware Placeholders
+
+When generating `.env.example` with `zenv example`, smart placeholders are used based on key names:
+
+| Key Pattern | Placeholder |
+|-------------|-------------|
+| `PORT`, `*_PORT` | `3000` |
+| `DATABASE_URL` | `postgres://user:password@localhost:5432/dbname` |
+| `REDIS_*` | `redis://localhost:6379` |
+| `*_API_KEY` | `your_api_key_here` |
+| `*_SECRET` | `your_secret_here` |
+| `*_TOKEN` | `your_token_here` |
+| `NODE_ENV` | `development` |
+
 ## Best Practices
 
 1. **Always add descriptions** - Future you will thank you
