@@ -1,6 +1,8 @@
 # Commands
 
-zenv has seven commands: `check`, `docs`, `init`, `diff`, `example`, `completions`, and `version`.
+zenv has seven commands: `check`, `diff`, `docs`, `init`, `example`, `version`, and `completions`.
+
+---
 
 ## zenv check
 
@@ -8,7 +10,7 @@ Validates your `.env` file against the schema.
 
 ### Usage
 
-```bash
+```
 zenv check [OPTIONS]
 ```
 
@@ -17,11 +19,10 @@ zenv check [OPTIONS]
 | Option | Description | Default |
 |--------|-------------|---------|
 | `--env <PATH>` | Path to .env file | `.env` |
-| `--schema <PATH>` | Path to schema file (local or HTTPS URL) | `env.schema.json` |
+| `--schema <PATH>` | Path to schema file | `env.schema.json` |
 | `--allow-missing-env` | Allow missing .env file | `true` |
-| `--detect-secrets` | Detect potential secrets in values | `false` |
-| `--watch` | Watch mode for continuous validation | `false` |
-| `--no-cache` | Skip cache for remote schemas | `false` |
+| `--detect-secrets` | Scan for potential secrets | `false` |
+| `--no-cache` | Skip schema cache (for remote schemas) | `false` |
 
 ### Examples
 
@@ -35,57 +36,20 @@ zenv check --env .env.production
 # Custom schema
 zenv check --schema config/env.schema.json
 
-# Remote schema (HTTPS only)
+# Both custom
+zenv check --env .env.staging --schema config/env.schema.json
+
+# Require .env file to exist
+zenv check --allow-missing-env=false
+
+# Also scan for potential secrets
+zenv check --detect-secrets
+
+# Use remote schema
 zenv check --schema https://example.com/env.schema.json
 
-# Detect potential secrets
-zenv check --detect-secrets
-
-# Watch mode (continuous validation)
-zenv check --watch
-
-# Combine options
-zenv check --env .env.local --schema https://example.com/schema.json --watch
-```
-
-### Watch Mode
-
-The `--watch` flag enables continuous validation:
-
-- Monitors .env and schema files for changes
-- Delta detection: only shows changed variables
-- Schema change detection: revalidates on schema updates
-- Timestamped output for clear tracking
-- Terminal bell on errors (audible notification)
-
-```bash
-zenv check --watch
-# [14:32:15] Watching .env and env.schema.json...
-# [14:32:20] Change detected in .env
-# zenv: OK
-# [14:32:45] Change detected in .env
-# PORT: value changed (3000 -> 8080)
-```
-
-Press `Ctrl+C` to exit watch mode.
-
-### Secret Detection
-
-The `--detect-secrets` flag detects potential secrets:
-
-- AWS Access Keys and Secret Keys
-- Stripe API keys (sk_live_, pk_test_)
-- GitHub/GitLab/Slack tokens
-- Private key headers (RSA, SSH, PGP)
-- JWT tokens
-- URLs with embedded passwords
-- High-entropy strings (possible secrets)
-
-```bash
-zenv check --detect-secrets
-# Warning: Potential secrets detected:
-# - AWS_SECRET_KEY (line 12): AWS Secret Access Key
-# - DATABASE_URL (line 15): URL contains embedded password
+# Skip cache for fresh fetch
+zenv check --schema https://example.com/env.schema.json --no-cache
 ```
 
 ### Exit Codes
@@ -102,7 +66,7 @@ zenv check --detect-secrets
 zenv: OK
 ```
 
-**Failure:**
+**Validation errors:**
 ```
 zenv check failed:
 
@@ -110,20 +74,109 @@ zenv check failed:
 - PORT: expected int, got 'three thousand'
 - API_KEY: missing (required)
 - OLD_VAR: not in schema (unknown key)
+```
 
-Tip: 1 unknown key found. To add it to your schema:
-  zenv init --example .env --schema env.schema.json
+### Secret Detection
+
+The `--detect-secrets` flag scans for potential secrets that shouldn't be committed:
+
+```bash
+zenv check --detect-secrets
+```
+
+**Detected patterns:**
+- AWS Access Keys and Secret Keys (`AKIA...`, `aws_secret_access_key`)
+- Stripe API keys (`sk_live_`, `sk_test_`, `pk_live_`, `pk_test_`)
+- GitHub tokens (`ghp_`, `gho_`, `ghs_`, `ghr_`)
+- GitLab tokens (`glpat-`)
+- Slack tokens (`xoxb-`, `xoxp-`, `xoxa-`)
+- Private key headers (`-----BEGIN RSA PRIVATE KEY-----`, etc.)
+- JWT tokens
+- URLs with embedded passwords
+- High-entropy strings (possible secrets)
+
+**Output:**
+```
+Warning: Potential secrets detected:
+
+- AWS_SECRET_KEY (line 12): AWS Secret Access Key
+- DATABASE_URL (line 15): URL contains embedded password
+- API_TOKEN (line 22): High-entropy string (possible secret)
+
+These values may be real secrets. Consider using placeholders in committed files.
+```
+
+---
+
+## zenv diff
+
+Compares two `.env` files and shows differences.
+
+### Usage
+
+```
+zenv diff <FILE_A> <FILE_B> [OPTIONS]
+```
+
+### Arguments
+
+| Argument | Description |
+|----------|-------------|
+| `FILE_A` | First .env file |
+| `FILE_B` | Second .env file |
+
+### Options
+
+| Option | Description | Default |
+|--------|-------------|---------|
+| `--schema <PATH>` | Also check schema compliance | None |
+| `--no-cache` | Skip schema cache (for remote schemas) | `false` |
+
+### Examples
+
+```bash
+# Compare two env files
+zenv diff .env.development .env.production
+
+# Compare with schema validation
+zenv diff .env.dev .env.prod --schema env.schema.json
+```
+
+### Output
+
+```
+Comparing .env.development and .env.production
+
+Only in .env.development:
+- DEV_MODE
+- DEBUG_LEVEL
+
+Only in .env.production:
+- SENTRY_DSN
+- CDN_URL
+
+Different values:
+- NODE_ENV: "development" vs "production"
+- LOG_LEVEL: "debug" vs "error"
+- API_URL: "http://localhost:3000" vs "https://api.example.com"
+```
+
+With `--schema`:
+```
+Schema compliance:
+- .env.development: Valid
+- .env.production: Valid
 ```
 
 ---
 
 ## zenv docs
 
-Generates documentation from the schema in Markdown or JSON format.
+Generates documentation from the schema.
 
 ### Usage
 
-```bash
+```
 zenv docs [OPTIONS]
 ```
 
@@ -131,9 +184,9 @@ zenv docs [OPTIONS]
 
 | Option | Description | Default |
 |--------|-------------|---------|
-| `--schema <PATH>` | Path to schema file (local or HTTPS URL) | `env.schema.json` |
-| `--format <FORMAT>` | Output format: `markdown`, `md`, or `json` | `markdown` |
-| `--no-cache` | Skip cache for remote schemas | `false` |
+| `--schema <PATH>` | Path to schema file | `env.schema.json` |
+| `--format <FORMAT>` | Output format: `markdown`, `md`, `json` | `markdown` |
+| `--no-cache` | Skip schema cache (for remote schemas) | `false` |
 
 ### Examples
 
@@ -141,49 +194,50 @@ zenv docs [OPTIONS]
 # Output Markdown to terminal
 zenv docs
 
-# Save Markdown to file
+# Save to file
 zenv docs > ENVIRONMENT.md
 
-# Custom schema path
-zenv docs --schema config/env.schema.json > docs/ENV.md
+# Custom schema
+zenv docs --schema config/env.schema.json
 
-# Output as JSON (for tooling integration)
+# JSON output
 zenv docs --format json
 
-# Remote schema
+# Save JSON to file
+zenv docs --format json > schema-docs.json
+
+# Generate from remote schema
 zenv docs --schema https://example.com/env.schema.json
 ```
 
-### Output Format
-
-Validation rules are now shown in the output:
+### Markdown Output
 
 ```markdown
 # Environment Variables
 
+## `DATABASE_URL`
+- Type: `url`
+- Required: `true`
+
+PostgreSQL connection string
+
 ## `PORT`
-- Type: `int` (optional)
+- Type: `int`
+- Required: `false`
 - Default: `3000`
-- Validation: min=1024, max=65535
 
 HTTP server port
-
-## `API_KEY`
-- Type: `string` (required)
-- Validation: min_length=32, pattern=^sk_
-
-Stripe API key
 ```
 
 ---
 
 ## zenv init
 
-Creates a schema from an example .env file with smart description inference.
+Creates a schema from an existing `.env.example` file.
 
 ### Usage
 
-```bash
+```
 zenv init [OPTIONS]
 ```
 
@@ -207,25 +261,10 @@ zenv init --example .env.template
 zenv init --schema config/env.schema.json
 ```
 
-### Smart Description Inference
-
-zenv automatically generates intelligent descriptions based on key names:
-
-| Key Pattern | Generated Description |
-|-------------|----------------------|
-| `DATABASE_URL` | Database connection string |
-| `STRIPE_API_KEY` | Stripe API key |
-| `REDIS_URL` | Redis connection URL |
-| `PORT` | Port number for network service |
-| `NODE_ENV` | Application environment (e.g., development, staging, production) |
-| `*_TOKEN` | [Service] authentication token |
-| `*_SECRET` | [Service] secret |
-| `*_TIMEOUT` | Timeout duration in milliseconds |
-
 ### Type Inference
 
-| Value in .env.example | Inferred Type |
-|-----------------------|---------------|
+| Value | Inferred Type |
+|-------|---------------|
 | `PORT=3000` | int |
 | `RATE=1.5` | float |
 | `DEBUG=true` | bool |
@@ -233,74 +272,26 @@ zenv automatically generates intelligent descriptions based on key names:
 | `URL=https://example.com` | url |
 | `NAME=myapp` | string |
 
----
+### After Running
 
-## zenv diff
+The generated schema is a starting point. You should:
 
-Compares two .env files and shows differences.
-
-### Usage
-
-```bash
-zenv diff <FILE1> <FILE2> [OPTIONS]
-```
-
-### Options
-
-| Option | Description | Default |
-|--------|-------------|---------|
-| `--schema <PATH>` | Check both files against schema | none |
-| `--format <FORMAT>` | Output format: `text` or `json` | `text` |
-
-### Examples
-
-```bash
-# Compare two env files
-zenv diff .env.development .env.production
-
-# With schema compliance check
-zenv diff .env.dev .env.prod --schema env.schema.json
-
-# JSON output for tooling
-zenv diff .env.local .env.production --format json
-```
-
-### Output
-
-**Text format:**
-```
-Only in .env.development:
-  - DEBUG_MODE
-
-Only in .env.production:
-  - SENTRY_DSN
-
-Different values:
-  - NODE_ENV: development | production
-  - LOG_LEVEL: debug | error
-```
-
-**JSON format:**
-```json
-{
-  "only_in_first": ["DEBUG_MODE"],
-  "only_in_second": ["SENTRY_DSN"],
-  "different_values": {
-    "NODE_ENV": { "first": "development", "second": "production" },
-    "LOG_LEVEL": { "first": "debug", "second": "error" }
-  }
-}
-```
+1. Review inferred types
+2. Add descriptions
+3. Set appropriate `required` values
+4. Add `default` values
+5. Convert strings to `enum` where applicable
+6. Add validation rules
 
 ---
 
 ## zenv example
 
-Generates a `.env.example` file from a schema (reverse of `init`).
+Generates `.env.example` from a schema (reverse of `init`).
 
 ### Usage
 
-```bash
+```
 zenv example [OPTIONS]
 ```
 
@@ -309,75 +300,125 @@ zenv example [OPTIONS]
 | Option | Description | Default |
 |--------|-------------|---------|
 | `--schema <PATH>` | Path to schema file | `env.schema.json` |
-| `--output <PATH>` | Write to file instead of stdout | stdout |
-| `--include-defaults` | Use schema defaults instead of placeholders | `false` |
-| `--no-cache` | Skip cache for remote schemas | `false` |
+| `--output <PATH>` | Output file (stdout if not specified) | stdout |
+| `--include-defaults` | Include default values | `false` |
+| `--no-cache` | Skip schema cache (for remote schemas) | `false` |
 
 ### Examples
 
 ```bash
-# Output to stdout
+# Output to terminal
 zenv example
-
-# Include default values
-zenv example --include-defaults
 
 # Write to file
 zenv example --output .env.example
 
-# From remote schema
-zenv example --schema https://example.com/env.schema.json
+# Include defaults
+zenv example --include-defaults
+
+# Combined
+zenv example --schema config/env.schema.json --output .env.example --include-defaults
 ```
 
-### Type-Aware Placeholders
+### Output
 
-zenv generates smart placeholder values based on key names:
+**Without defaults:**
+```
+# DATABASE_URL (url, required)
+# Primary database connection string
+DATABASE_URL=
 
-| Key Pattern | Placeholder |
-|-------------|-------------|
-| `PORT`, `*_PORT` | `3000` |
-| `DATABASE_URL` | `postgres://user:password@localhost:5432/dbname` |
-| `REDIS_*` | `redis://localhost:6379` |
-| `*_API_KEY` | `your_api_key_here` |
-| `*_SECRET` | `your_secret_here` |
-| `*_TOKEN` | `your_token_here` |
-| `*_URL`, `*_URI` | `https://api.example.com` |
-| `NODE_ENV` | `development` |
-| `*_EMAIL` | `user@example.com` |
-| `*_TIMEOUT` | `30000` |
+# NODE_ENV (enum: development, staging, production, required)
+# Runtime environment
+# Default: development
+NODE_ENV=
 
-### Output Format
+# PORT (int, optional)
+# HTTP server port
+# Default: 3000
+PORT=
+```
+
+**With `--include-defaults`:**
+```
+# DATABASE_URL (url, required)
+DATABASE_URL=
+
+# NODE_ENV (enum: development, staging, production, required)
+NODE_ENV=development
+
+# PORT (int, optional)
+PORT=3000
+```
+
+---
+
+## zenv version
+
+Shows version and optionally checks for updates.
+
+### Usage
+
+```
+zenv version [OPTIONS]
+```
+
+### Options
+
+| Option | Description | Default |
+|--------|-------------|---------|
+| `--check-update` | Check crates.io for latest version | `false` |
+
+### Examples
 
 ```bash
-# Database connection string
-# Type: url (required)
-DATABASE_URL=postgres://user:password@localhost:5432/dbname
+# Show version
+zenv version
 
-# Port number for network service
-# Type: int (optional)
-# Default: 3000
-# Validation: min=1024, max=65535
-PORT=3000
+# Check for updates
+zenv version --check-update
+```
+
+### Output
+
+**Version only:**
+```
+zenv v0.3.3
+```
+
+**Up to date:**
+```
+zenv v0.3.3
+You are on the latest version.
+```
+
+**Update available:**
+```
+zenv v0.3.2
+Latest: v0.3.3 (update available)
+Run: cargo install zorath-env --force
 ```
 
 ---
 
 ## zenv completions
 
-Generates shell completion scripts.
+Generates shell completions.
 
 ### Usage
 
-```bash
+```
 zenv completions <SHELL>
 ```
 
 ### Supported Shells
 
-- `bash`
-- `zsh`
-- `fish`
-- `powershell`
+| Shell | Value |
+|-------|-------|
+| Bash | `bash` |
+| Zsh | `zsh` |
+| Fish | `fish` |
+| PowerShell | `powershell` |
 
 ### Examples
 
@@ -392,60 +433,10 @@ zenv completions zsh > ~/.zfunc/_zenv
 zenv completions fish > ~/.config/fish/completions/zenv.fish
 
 # PowerShell
-zenv completions powershell >> $PROFILE
+zenv completions powershell > zenv.ps1
 
-# Or evaluate directly (bash/zsh)
+# Evaluate directly
 eval "$(zenv completions bash)"
-```
-
----
-
-## zenv version
-
-Shows the installed version and optionally checks for updates.
-
-### Usage
-
-```bash
-zenv version [OPTIONS]
-```
-
-### Options
-
-| Option | Description | Default |
-|--------|-------------|---------|
-| `--check-update` | Query crates.io for latest version | `false` |
-
-### Examples
-
-```bash
-# Show installed version
-zenv version
-
-# Check for updates
-zenv version --check-update
-```
-
-### Output Examples
-
-**Version only:**
-```
-zenv v0.3.4
-```
-
-**With update check (up to date):**
-```
-zenv v0.3.4
-You are on the latest version.
-```
-
-**With update check (update available):**
-```
-zenv v0.3.3
-Latest: v0.3.4 (update available)
-Changelog: https://github.com/zorl-engine/zorath-env/blob/main/CHANGELOG.md
-Releases: https://github.com/zorl-engine/zorath-env/releases
-Run: cargo install zorath-env --force
 ```
 
 ---
@@ -454,19 +445,14 @@ Run: cargo install zorath-env --force
 
 | Option | Description |
 |--------|-------------|
-| `--help`, `-h` | Show help message |
+| `--help`, `-h` | Show help |
 | `--version`, `-V` | Show version |
 
 ```bash
 zenv --help
-zenv --version
 zenv check --help
-zenv docs --help
-zenv init --help
 zenv diff --help
-zenv example --help
-zenv completions --help
-zenv version --help
+zenv docs --help
 ```
 
 ---

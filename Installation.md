@@ -1,96 +1,38 @@
 # Installation
 
-**Package:** `zorath-env` | **Binary:** `zenv`
+zenv is a single binary with no runtime dependencies.
 
-zenv is distributed as a single binary with no runtime dependencies.
+## Pre-built Binary (Recommended)
 
-## Download Pre-built Binary (Easiest)
+No Rust installation required:
 
-No Rust required! Download the binary for your platform:
+1. Go to the [Releases page](https://github.com/zorl-engine/zorath-env/releases/latest)
+2. Download the binary for your platform:
+   - Linux: `zenv-linux`
+   - macOS Intel: `zenv-macos-intel`
+   - macOS Apple Silicon: `zenv-macos-arm`
+   - Windows: `zenv.exe`
 
-1. Go to [Releases](https://github.com/zorl-engine/zorath-env/releases/latest)
-2. Download the binary for your OS:
-   - **Linux:** `zenv-linux`
-   - **macOS Intel:** `zenv-macos-intel`
-   - **macOS Apple Silicon:** `zenv-macos-arm`
-   - **Windows:** `zenv.exe`
-3. Make it executable (Unix only):
-   ```bash
-   chmod +x zenv-linux
-   ```
-4. Move to your PATH:
-   ```bash
-   # Linux
-   sudo mv zenv-linux /usr/local/bin/zenv
+3. Make executable and move to PATH:
 
-   # macOS
-   sudo mv zenv-macos-intel /usr/local/bin/zenv
-   # or for Apple Silicon:
-   sudo mv zenv-macos-arm /usr/local/bin/zenv
-
-   # Windows - move zenv.exe to a folder in your PATH
-   ```
-
-### Platform Security Notes
-
-**Windows (SmartScreen):**
-
-When running the Windows binary for the first time, you may see:
-
-> "Windows protected your PC - Microsoft Defender SmartScreen prevented an unrecognized app from starting."
-
-To proceed:
-1. Click **"More info"**
-2. Click **"Run anyway"**
-
-**macOS (Gatekeeper):**
-
-You may see: "cannot be opened because the developer cannot be verified"
-
-To proceed, either:
-- Right-click the file and select **"Open"**, then click **"Open"** again
-- Or remove the quarantine attribute:
-  ```bash
-  xattr -d com.apple.quarantine zenv-macos-intel
-  # or for Apple Silicon:
-  xattr -d com.apple.quarantine zenv-macos-arm
-  ```
-
-**Linux:**
-
-No warning, but you must make the binary executable:
+**Linux/macOS:**
 ```bash
 chmod +x zenv-linux
+sudo mv zenv-linux /usr/local/bin/zenv
 ```
 
----
-
-These warnings are normal for unsigned binaries. The binaries are safe - they're just not code-signed (certificates cost ~$300/year).
-
-### Verify Installation
-
-```bash
-zenv --version
-# zenv 0.3.4
-```
-
----
+**Windows:**
+Move `zenv.exe` to a folder in your PATH.
 
 ## Via Cargo
 
-If you have Rust installed:
+Requires Rust 1.70+:
 
 ```bash
 cargo install zorath-env
 ```
 
-This installs the `zenv` binary to `~/.cargo/bin/`.
-
----
-
 ## From Source
-
-Clone and build from source:
 
 ```bash
 git clone https://github.com/zorl-engine/zorath-env.git
@@ -98,67 +40,59 @@ cd zorath-env
 cargo install --path .
 ```
 
----
-
-## Run Without Installing
-
-For quick testing without installing globally:
+## Test Without Installing
 
 ```bash
 git clone https://github.com/zorl-engine/zorath-env.git
 cd zorath-env
 cargo run -- check
-cargo run -- docs
-cargo run -- init
 ```
 
----
+## Platform Notes
 
-## Requirements
+### Windows
+SmartScreen may block execution. Click "More info" then "Run anyway".
 
-- **Pre-built binaries:** No requirements - just download and run
-- **Cargo install:** Rust 1.70+
-- **No runtime dependencies** once installed
+### macOS
+Gatekeeper may show a warning. Either:
+- Right-click and select "Open"
+- Or run: `xattr -d com.apple.quarantine zenv-macos-*`
 
----
+### Linux
+Make the binary executable: `chmod +x zenv-linux`
 
-## Platform Support
+## Verify Installation
 
-| Platform | Pre-built Binary | Cargo Install |
-|----------|------------------|---------------|
-| Linux (x64) | Yes | Yes |
-| macOS (Intel) | Yes | Yes |
-| macOS (Apple Silicon) | Yes | Yes |
-| Windows (x64) | Yes | Yes |
+```bash
+zenv --version
+# zenv v0.3.2
+```
 
----
+## Check for Updates
 
-## Updating
+```bash
+zenv version --check-update
+```
 
-### Pre-built Binary
-Download the latest release and replace your existing binary.
+## Update
 
-### Cargo
+**Via Cargo:**
 ```bash
 cargo install zorath-env --force
 ```
 
----
+**Pre-built binary:**
+Download the latest release and replace the existing binary.
 
-## Uninstalling
+## Uninstall
 
-### Pre-built Binary
-```bash
-# Linux/macOS
-sudo rm /usr/local/bin/zenv
-
-# Windows - delete the exe file
-```
-
-### Cargo
+**Via Cargo:**
 ```bash
 cargo uninstall zorath-env
 ```
+
+**Pre-built binary:**
+Remove the binary from your PATH (e.g., `rm /usr/local/bin/zenv`).
 
 ---
 

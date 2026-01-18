@@ -15,15 +15,15 @@ zenv is a command-line tool that validates `.env` files against a JSON schema. I
 dotenv loads environment variables but doesn't validate them. zenv validates before your app runs, catching configuration errors early.
 
 | Tool | Loads vars | Validates types | Generates docs |
-|------|------------|-----------------|----------------|
+|------|-----------|-----------------|----------------|
 | dotenv | Yes | No | No |
 | zenv | No | Yes | Yes |
 
-They're complementary - use dotenv to load, zenv to validate.
+They're complementary: use dotenv to load, zenv to validate.
 
 ### Does zenv work with my programming language?
 
-Yes! zenv is language-agnostic. It validates `.env` files (plain text) against JSON schemas. Use it with:
+Yes! zenv is language-agnostic. It validates `.env` files (plain text) against JSON schemas. Works with:
 
 - Node.js
 - Python
@@ -41,6 +41,10 @@ Yes! zenv is language-agnostic. It validates `.env` files (plain text) against J
 - **Portable** - Works on Linux, macOS, Windows
 - **Reliable** - Memory-safe, no crashes
 
+### Does zenv send data anywhere?
+
+No. zenv runs entirely locally. No uploads, no secret fetching, no analytics, no phoning home.
+
 ---
 
 ## Installation
@@ -55,7 +59,7 @@ Download from [Releases](https://github.com/zorl-engine/zorath-env/releases/late
 cargo install zorath-env
 ```
 
-### I don't have Rust installed. Can I still use zenv?
+### I don't have Rust. Can I still use zenv?
 
 Yes! Download pre-built binaries from the [Releases page](https://github.com/zorl-engine/zorath-env/releases/latest). Available for Linux, macOS (Intel & ARM), and Windows.
 
@@ -65,28 +69,35 @@ Yes! Download pre-built binaries from the [Releases page](https://github.com/zor
 cargo install zorath-env --force
 ```
 
+Or download the latest release.
+
+### How do I check for updates?
+
+```bash
+zenv version --check-update
+```
+
 ---
 
 ## Usage
 
-### Where should I put env.schema.json?
+### Where should env.schema.json go?
 
-In your project root, next to your `.env` and `.env.example` files.
+In your project root, next to `.env` and `.env.example`:
 
 ```
 my-project/
-  .env              # Your actual env (gitignored)
+  .env              # Actual env (gitignored)
   .env.example      # Template (committed)
   env.schema.json   # Schema (committed)
   package.json
-  ...
 ```
 
-### Should I commit env.schema.json to git?
+### Should I commit env.schema.json?
 
-Yes! The schema is your source of truth. Commit it so all team members and CI have the same validation rules.
+Yes! It's your source of truth. Commit it so all team members and CI use the same validation.
 
-### Should I commit .env to git?
+### Should I commit .env?
 
 No. Never commit `.env` - it contains secrets. Commit `.env.example` instead.
 
@@ -100,18 +111,54 @@ zenv check --env .env.staging
 zenv check --env .env.production
 ```
 
-### What if I have variables that aren't in the schema?
+### How do I compare two .env files?
 
-zenv reports them as warnings:
+Use the `diff` command:
 
+```bash
+zenv diff .env.development .env.production
 ```
-- OLD_VAR: not in schema (unknown key)
+
+Add `--schema` to also check schema compliance:
+
+```bash
+zenv diff .env.dev .env.prod --schema env.schema.json
 ```
 
-This helps catch:
-- Typos in variable names
-- Leftover variables from old features
-- Variables missing from the schema
+---
+
+## Secret Detection
+
+### How do I detect secrets in my .env files?
+
+Use the `--detect-secrets` flag:
+
+```bash
+zenv check --detect-secrets
+```
+
+### What secrets does zenv detect?
+
+- AWS Access Keys and Secret Keys
+- Stripe API keys (`sk_live_`, `sk_test_`, etc.)
+- GitHub tokens (`ghp_`, `gho_`, `ghs_`, `ghr_`)
+- GitLab tokens (`glpat-`)
+- Slack tokens (`xoxb-`, `xoxp-`, etc.)
+- Private key headers (RSA, SSH, PGP)
+- JWT tokens
+- URLs with embedded passwords
+- High-entropy strings (possible secrets)
+
+### What should I do if secrets are detected?
+
+1. Don't commit the file with real secrets
+2. Replace real values with placeholders in `.env.example`
+3. Use environment variables or secret managers for real values
+4. Add `.env` to `.gitignore`
+
+### Does secret detection upload my secrets anywhere?
+
+No. All detection happens locally. Nothing is sent anywhere.
 
 ---
 
@@ -130,7 +177,7 @@ This helps catch:
 
 ### How do I make a variable optional?
 
-Set `required: false` (or omit it, as false is the default):
+Set `required: false` (or omit it - false is the default):
 
 ```json
 {
@@ -143,19 +190,16 @@ Set `required: false` (or omit it, as false is the default):
 
 ### How do I set a default value?
 
-Use the `default` field:
-
 ```json
 {
   "PORT": {
     "type": "int",
-    "required": false,
     "default": 3000
   }
 }
 ```
 
-### How do I validate against a list of allowed values?
+### How do I restrict to specific values?
 
 Use the `enum` type:
 
@@ -168,176 +212,9 @@ Use the `enum` type:
 }
 ```
 
----
-
-## New Features (v0.3.4)
-
-### What is watch mode?
-
-Watch mode (`--watch`) provides continuous validation during development:
-
-```bash
-zenv check --watch
-```
-
-Features:
-- Monitors .env and schema files for changes
-- Delta detection: only shows changed variables
-- Timestamped output for clear tracking
-- Terminal bell on errors
-
-Press `Ctrl+C` to exit.
-
-### How do I compare two .env files?
-
-Use the `diff` command:
-
-```bash
-zenv diff .env.development .env.production
-```
-
-Options:
-- `--schema` - Check both files against schema
-- `--format json` - Machine-readable output
-
-### How do I generate a .env.example from my schema?
-
-Use the `example` command (reverse of `init`):
-
-```bash
-zenv example --output .env.example
-```
-
-Options:
-- `--include-defaults` - Use schema defaults instead of placeholders
-- `--schema` - Specify schema path
-
-### What are type-aware placeholders?
-
-When generating `.env.example`, zenv creates smart placeholder values:
-
-| Key | Placeholder |
-|-----|-------------|
-| `PORT` | `3000` |
-| `DATABASE_URL` | `postgres://user:password@localhost:5432/dbname` |
-| `*_API_KEY` | `your_api_key_here` |
-| `NODE_ENV` | `development` |
-
-### What is smart description inference?
-
-When running `zenv init`, descriptions are auto-generated from key names:
-
-| Key | Description |
-|-----|-------------|
-| `STRIPE_API_KEY` | Stripe API key |
-| `DATABASE_URL` | Database connection string |
-| `PORT` | Port number for network service |
-
-### How do I detect secrets in my .env file?
-
-Use the `--detect-secrets` flag:
-
-```bash
-zenv check --detect-secrets
-```
-
-Detects AWS keys, Stripe tokens, JWT, private keys, and high-entropy strings.
-
-### How do I use remote schemas?
-
-Load schemas from HTTPS URLs:
-
-```bash
-zenv check --schema https://example.com/env.schema.json
-```
-
-Remote schemas are cached for 1 hour. Use `--no-cache` to force refresh.
-
-### What happens with duplicate keys in .env?
-
-zenv warns you with line numbers:
-
-```
-Warning: Duplicate key 'API_KEY' at line 15 (previously defined at line 3)
-```
-
-The last value wins, matching standard .env behavior.
-
-### What are actionable tips?
-
-When unknown keys are found, zenv suggests how to fix them:
-
-```
-Tip: 4 unknown keys found. To add them to your schema:
-  zenv init --example .env --schema env.schema.json
-```
-
----
-
-## .env Features
-
-### How does variable interpolation work?
-
-Reference other variables using `${VAR}` or `$VAR` syntax:
-
-```env
-BASE_URL=https://api.example.com
-API_ENDPOINT=${BASE_URL}/v2
-GREETING=Hello $USER!
-```
-
-zenv expands references before validation. Circular references are detected and reported as errors.
-
-### Can I use multiline values?
-
-Yes! Use quoted strings for multiline values:
-
-```env
-SSH_KEY="-----BEGIN RSA PRIVATE KEY-----
-MIIEowIBAAKCAQEA...
------END RSA PRIVATE KEY-----"
-
-MESSAGE='Line 1
-Line 2
-Line 3'
-```
-
-### What escape sequences are supported?
-
-In double-quoted strings:
-
-| Escape | Result |
-|--------|--------|
-| `\n` | newline |
-| `\t` | tab |
-| `\r` | carriage return |
-| `\\` | backslash |
-| `\"` | double quote |
-
-Single-quoted strings are literal (no escape processing).
-
-### How do I add validation rules?
-
-Use the `validate` field in your schema:
-
-```json
-{
-  "PORT": {
-    "type": "int",
-    "validate": { "min": 1024, "max": 65535 }
-  },
-  "API_KEY": {
-    "type": "string",
-    "validate": { "min_length": 32, "pattern": "^sk_" }
-  }
-}
-```
-
-See [Schema Format - Validation Rules](Schema-Format#validation-rules) for details.
-
 ### How does schema inheritance work?
 
-Use `extends` to inherit from a base schema:
+Use `extends`:
 
 ```json
 {
@@ -346,7 +223,34 @@ Use `extends` to inherit from a base schema:
 }
 ```
 
-Child schemas inherit all parent variables and can override them.
+---
+
+## .env Features
+
+### How does variable interpolation work?
+
+Reference other variables with `${VAR}` or `$VAR`:
+
+```env
+BASE_URL=https://api.example.com
+API_ENDPOINT=${BASE_URL}/v2
+```
+
+### Can I use multiline values?
+
+Yes, with quoted strings:
+
+```env
+SSH_KEY="-----BEGIN RSA PRIVATE KEY-----
+MIIEowIBAAKCAQEA...
+-----END RSA PRIVATE KEY-----"
+```
+
+### What escape sequences work?
+
+In double-quoted strings: `\n`, `\t`, `\r`, `\\`, `\"`
+
+Single-quoted strings are literal (no escape processing).
 
 ---
 
@@ -354,17 +258,15 @@ Child schemas inherit all parent variables and can override them.
 
 ### "zenv: command not found"
 
-Make sure `~/.cargo/bin` is in your PATH:
+Add cargo bin to your PATH:
 
 ```bash
 export PATH="$HOME/.cargo/bin:$PATH"
 ```
 
-Add this to your `.bashrc` or `.zshrc`.
-
 ### "No such file: .env"
 
-zenv looks for `.env` by default. If you don't have one, specify the file:
+Specify the file explicitly:
 
 ```bash
 zenv check --env .env.example
@@ -372,43 +274,37 @@ zenv check --env .env.example
 
 ### "No such file: env.schema.json"
 
-Create a schema first:
+Create a schema:
 
 ```bash
 zenv init
 ```
 
-Or specify the path:
-
-```bash
-zenv check --schema path/to/schema.json
-```
-
 ### Validation fails but my app works
 
-Your app might be using defaults or ignoring type mismatches. zenv is stricter - that's the point! Fix the .env to match the schema.
+Your app might use defaults or ignore type mismatches. zenv is stricter - that's the point! Fix the .env to match the schema.
 
 ---
 
-## Contributing
+## Community & Support
+
+### Where can I get help?
+
+- **Reddit:** [r/zorath_env](https://www.reddit.com/r/zorath_env/)
+- **GitHub Issues:** [Report bugs](https://github.com/zorl-engine/zorath-env/issues)
+- **Documentation:** [zorl.cloud/zenv/docs](https://zorl.cloud/zenv/docs)
 
 ### How do I report a bug?
 
-Open an issue on GitHub: [zorl-engine/zorath-env/issues](https://github.com/zorl-engine/zorath-env/issues)
+Open an issue: [github.com/zorl-engine/zorath-env/issues](https://github.com/zorl-engine/zorath-env/issues)
 
 ### How do I request a feature?
 
-Open an issue or discussion on GitHub. We're actively developing and welcome feedback!
+Open an issue or post on [r/zorath_env](https://www.reddit.com/r/zorath_env/).
 
-### Can I contribute code?
+### Can I contribute?
 
-Yes! Fork the repo, make changes, and submit a PR. See the README for contribution guidelines.
-
----
-
-## Support
-
-- **GitHub Issues:** [Report bugs](https://github.com/zorl-engine/zorath-env/issues)
+Yes! Fork the repo, make changes, submit a PR. See [CONTRIBUTING.md](https://github.com/zorl-engine/zorath-env/blob/main/CONTRIBUTING.md).
 
 ---
 

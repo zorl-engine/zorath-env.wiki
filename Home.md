@@ -1,101 +1,80 @@
-# zenv - Schema-based .env Validation
+# zenv Wiki
 
-**Package:** `zorath-env` | **Binary:** `zenv` | **Version:** 0.3.4
+Welcome to the **zenv** documentation wiki.
 
-Welcome to the **zenv** wiki! zenv is a tiny, fast CLI that validates `.env` files against a JSON schema and generates documentation.
+**Package:** `zorath-env` | **Binary:** `zenv` | **Version:** 0.3.3
 
-## Why zenv?
+## What is zenv?
 
-- `.env` files drift between environments
-- Teams don't know what variables are required or what format they need
-- CI fails late due to missing or malformed env vars
-- Documentation goes stale
+zenv is a lightweight command-line tool for validating `.env` files against JSON schemas and generating documentation.
 
-**zenv makes your schema the source of truth.**
+## The Problem
 
-## Quick Links
+Environment configuration files commonly suffer from:
 
-| Page | Description |
-|------|-------------|
-| [Installation](Installation) | How to install zenv |
-| [Quick Start](Quick-Start) | Get running in 3 steps |
-| [Schema Format](Schema-Format) | Full schema specification |
-| [Commands](Commands) | CLI command reference |
-| [CI Integration](CI-Integration) | Use zenv in your CI pipeline |
-| [FAQ](FAQ) | Frequently asked questions |
+- Variables diverge across different deployment environments
+- Team members lack clarity on required variables or expected formats
+- CI pipelines fail late when environment variables are missing or malformed
+- Documentation becomes outdated and unreliable
+- Secrets accidentally leak into committed files
 
-## Features
+**The solution:** zenv makes your schema the source of truth.
 
-### Validation
-- **Type Validation** - string, int, float, bool, url, enum
-- **Required/Optional** - Mark variables as required with defaults
-- **Validation Rules** - min/max, length limits, regex patterns
-- **Unknown Key Detection** - Catch typos and stale variables
-- **Duplicate Key Warnings** - Detect duplicate keys with line numbers
-- **Secret Detection** - Detect AWS keys, Stripe tokens, JWT, private keys
+## Core Features
 
-### Parser
-- **Variable Interpolation** - Reference other variables with `${VAR}` or `$VAR`
-- **Multiline Values** - Quoted strings can span multiple lines
-- **Escape Sequences** - Support for `\n`, `\t`, `\r`, `\\`, `\"` in double quotes
-- **Env File Fallback** - Auto-detects `.env.local`, `.env.development` when `.env` missing
+- **Type validation** for strings, integers, floats, booleans, URLs, and enums
+- **Required and optional** variable designation with default values
+- **Validation rules** including min/max constraints, length limits, and regex patterns
+- **Secret detection** to catch accidentally committed credentials
+- **Env file comparison** to diff environments and catch drift
+- **Variable interpolation** using `${VAR}` or `$VAR` syntax
+- **Multiline values** with quoted string support
+- **Escape sequences** like `\n`, `\t`, `\r` in double quotes
+- **Comments** both full-line and inline
+- **Shell export syntax** for `export VAR=value` format
+- **Schema inheritance** extending base schemas up to 10 levels deep
+- **Markdown/JSON documentation** generation
+- **Remote schemas** via HTTPS URLs with automatic caching
+- **Automatic fallback** detection for `.env.local` and `.env.development`
+- **Update checking** via `zenv version --check-update`
+- **Shell completions** for bash, zsh, fish, and PowerShell
+- **Language-agnostic** compatibility with any tech stack
+- **Zero dependencies** as a single standalone binary
 
-### Schema
-- **Schema Inheritance** - Extend base schemas with `extends`
-- **Remote Schemas** - Fetch schemas from HTTPS URLs with caching
-- **Smart Description Inference** - Auto-generate descriptions from key names
-- **Type-Aware Placeholders** - Smart defaults (PORT=3000, DATABASE_URL=postgres://...)
-
-### Developer Experience
-- **Watch Mode** - Continuous validation with delta detection
-- **Documentation Generation** - Generate Markdown or JSON docs from schema
-- **Diff Command** - Compare two .env files with JSON output
-- **Example Generation** - Create .env.example from schema
-- **Shell Completions** - bash, zsh, fish, powershell
-- **Version Check** - Check for updates with changelog links
-
-### Deployment
-- **CI-Friendly** - Exit codes for pass/fail
-- **GitHub Action** - Ready-to-use action for CI/CD
-- **Language Agnostic** - Works with any stack (Node, Python, Go, Ruby, Rust, Java, PHP)
-- **Zero Dependencies** - Single binary, no runtime required
-
-## Example
+## Quick Start
 
 ```bash
-# Install
 cargo install zorath-env
-
-# Create schema from .env.example
 zenv init
-
-# Validate your .env
 zenv check
-
-# Watch for changes during development
-zenv check --watch
-
-# Generate docs
 zenv docs > ENVIRONMENT.md
-
-# Compare environments
-zenv diff .env.development .env.production
-
-# Generate .env.example from schema
-zenv example --output .env.example
 ```
 
 ## Privacy
 
-zenv runs locally. No uploads, no secrets fetching, no phoning home.
+zenv runs entirely locally. No uploads, no secret fetching, no phoning home.
+
+## Wiki Pages
+
+- [Installation](Installation) - How to install zenv
+- [Quick Start](Quick-Start) - Get up and running in minutes
+- [Schema Format](Schema-Format) - Define your environment schema
+- [Commands](Commands) - All available commands
+- [CI Integration](CI-Integration) - Use zenv in your CI/CD pipeline
+- [FAQ](FAQ) - Frequently asked questions
 
 ## Links
 
-- [GitHub Repository](https://github.com/zorl-engine/zorath-env)
-- [crates.io Package](https://crates.io/crates/zorath-env)
-- [Changelog](https://github.com/zorl-engine/zorath-env/blob/main/CHANGELOG.md)
-- [Report Issues](https://github.com/zorl-engine/zorath-env/issues)
+- [Official Site](https://zorl.cloud)
+- [Documentation](https://zorl.cloud/zenv/docs)
+- [GitHub](https://github.com/zorl-engine/zorath-env)
+- [crates.io](https://crates.io/crates/zorath-env)
+- [Issues](https://github.com/zorl-engine/zorath-env/issues)
+
+## Community
+
+- [Reddit: r/zorath_env](https://www.reddit.com/r/zorath_env/)
 
 ---
 
-Built by [Zorath LLC](https://github.com/zorl-engine)
+**Built by [Zorath LLC](https://zorl.cloud) - Infrastructure for builders.**
