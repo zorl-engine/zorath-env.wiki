@@ -22,6 +22,7 @@ zenv check [OPTIONS]
 | `--schema <PATH>` | Path to schema file | `env.schema.json` |
 | `--allow-missing-env` | Allow missing .env file | `true` |
 | `--detect-secrets` | Scan for potential secrets | `false` |
+| `--watch` | Watch mode for continuous validation | `false` |
 | `--no-cache` | Skip schema cache (for remote schemas) | `false` |
 
 ### Examples
@@ -50,7 +51,29 @@ zenv check --schema https://example.com/env.schema.json
 
 # Skip cache for fresh fetch
 zenv check --schema https://example.com/env.schema.json --no-cache
+
+# Watch mode (continuous validation)
+zenv check --watch
 ```
+
+### Watch Mode
+
+The `--watch` flag enables continuous validation during development:
+
+- Monitors .env and schema files for changes
+- Delta detection: only shows changed variables
+- Schema change detection: revalidates on schema updates
+- Timestamped output for clear tracking
+- Terminal bell on errors
+
+```bash
+zenv check --watch
+# [14:32:15] Watching .env and env.schema.json...
+# [14:32:20] Change detected in .env
+# zenv: OK
+```
+
+Press `Ctrl+C` to exit watch mode.
 
 ### Exit Codes
 
@@ -130,6 +153,7 @@ zenv diff <FILE_A> <FILE_B> [OPTIONS]
 | Option | Description | Default |
 |--------|-------------|---------|
 | `--schema <PATH>` | Also check schema compliance | None |
+| `--format <FORMAT>` | Output format: `text` or `json` | `text` |
 | `--no-cache` | Skip schema cache (for remote schemas) | `false` |
 
 ### Examples
@@ -140,6 +164,9 @@ zenv diff .env.development .env.production
 
 # Compare with schema validation
 zenv diff .env.dev .env.prod --schema env.schema.json
+
+# JSON output for tooling
+zenv diff .env.local .env.production --format json
 ```
 
 ### Output
@@ -383,19 +410,21 @@ zenv version --check-update
 
 **Version only:**
 ```
-zenv v0.3.3
+zenv v0.3.4
 ```
 
 **Up to date:**
 ```
-zenv v0.3.3
+zenv v0.3.4
 You are on the latest version.
 ```
 
 **Update available:**
 ```
-zenv v0.3.2
-Latest: v0.3.3 (update available)
+zenv v0.3.3
+Latest: v0.3.4 (update available)
+Changelog: https://github.com/zorl-engine/zorath-env/blob/main/CHANGELOG.md
+Releases: https://github.com/zorl-engine/zorath-env/releases
 Run: cargo install zorath-env --force
 ```
 

@@ -2,7 +2,7 @@
 
 Welcome to the **zenv** documentation wiki.
 
-**Package:** `zorath-env` | **Binary:** `zenv` | **Version:** 0.3.3
+**Package:** `zorath-env` | **Binary:** `zenv` | **Version:** 0.3.4
 
 ## What is zenv?
 
@@ -26,6 +26,7 @@ Environment configuration files commonly suffer from:
 - **Required and optional** variable designation with default values
 - **Validation rules** including min/max constraints, length limits, and regex patterns
 - **Secret detection** to catch accidentally committed credentials
+- **Watch mode** for continuous validation during development
 - **Env file comparison** to diff environments and catch drift
 - **Variable interpolation** using `${VAR}` or `$VAR` syntax
 - **Multiline values** with quoted string support
