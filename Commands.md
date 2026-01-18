@@ -113,6 +113,9 @@ zenv check --detect-secrets
 - GitHub tokens (`ghp_`, `gho_`, `ghs_`, `ghr_`)
 - GitLab tokens (`glpat-`)
 - Slack tokens (`xoxb-`, `xoxp-`, `xoxa-`)
+- Google API keys (`AIza...`)
+- Heroku, SendGrid, Twilio, Mailchimp API keys
+- npm tokens (`npm_...`)
 - Private key headers (`-----BEGIN RSA PRIVATE KEY-----`, etc.)
 - JWT tokens
 - URLs with embedded passwords
