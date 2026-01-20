@@ -442,8 +442,8 @@ You are on the latest version.
 
 **Update available (example for users on older versions):**
 ```
-zenv v0.3.6
-Latest: v0.3.7 (update available)
+zenv v0.3.7
+Latest: v0.3.8 (update available)
 Changelog: https://github.com/zorl-engine/zorath-env/blob/main/CHANGELOG.md
 Releases: https://github.com/zorl-engine/zorath-env/releases
 Run: cargo install zorath-env --force
@@ -567,7 +567,7 @@ zenv Doctor
 ===========
 
 Installation
-  Version: 0.3.6
+  Version: 0.3.7
   Binary: /usr/local/bin/zenv
 
 Schema Files

@@ -6,7 +6,7 @@ Welcome to the **zenv** documentation wiki.
 
 ## What is zenv?
 
-zenv is a lightweight command-line tool for validating `.env` files against JSON/YAML schemas and generating documentation.
+zenv is a fast, lightweight command-line tool for validating `.env` files against JSON/YAML schemas and generating documentation.
 
 ## The Problem
 
