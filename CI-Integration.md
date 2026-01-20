@@ -2,6 +2,28 @@
 
 zenv integrates into CI/CD pipelines with exit code `1` on validation failure.
 
+## Quick Start with Templates
+
+Generate ready-to-use CI configurations instantly with `zenv template`:
+
+```bash
+# GitHub Actions
+zenv template github --output .github/workflows/env-validation.yml
+
+# GitLab CI
+zenv template gitlab --output .gitlab-ci.yml
+
+# CircleCI
+zenv template circleci --output .circleci/config.yml
+
+# List available templates
+zenv template --list
+```
+
+These templates include triggers for `.env*` and schema file changes, zenv installation, and validation steps.
+
+---
+
 ## GitHub Actions
 
 ### Official GitHub Action (Recommended)

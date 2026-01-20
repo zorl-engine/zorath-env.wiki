@@ -1,6 +1,6 @@
 # Commands
 
-zenv has twelve commands: `check`, `diff`, `docs`, `init`, `example`, `version`, `completions`, `export`, `doctor`, `fix`, `scan`, and `cache`.
+zenv has thirteen commands: `check`, `diff`, `docs`, `init`, `example`, `version`, `completions`, `export`, `doctor`, `fix`, `scan`, `cache`, and `template`.
 
 ---
 
@@ -431,19 +431,19 @@ zenv version --check-update
 
 **Version only:**
 ```
-zenv v0.3.6
+zenv v0.3.7
 ```
 
 **Up to date:**
 ```
-zenv v0.3.6
+zenv v0.3.7
 You are on the latest version.
 ```
 
 **Update available (example for users on older versions):**
 ```
-zenv v0.3.5
-Latest: v0.3.6 (update available)
+zenv v0.3.6
+Latest: v0.3.7 (update available)
 Changelog: https://github.com/zorl-engine/zorath-env/blob/main/CHANGELOG.md
 Releases: https://github.com/zorl-engine/zorath-env/releases
 Run: cargo install zorath-env --force
@@ -773,6 +773,88 @@ Cached schemas:
 **Clear:**
 ```
 Cleared 2 cached schemas
+```
+
+---
+
+## zenv template
+
+Generates CI/CD configuration templates for popular platforms.
+
+### Usage
+
+```
+zenv template [NAME] [OPTIONS]
+```
+
+### Arguments
+
+| Argument | Description | Default |
+|----------|-------------|---------|
+| `NAME` | Template name (github, gitlab, circleci) | `github` |
+
+### Options
+
+| Option | Description | Default |
+|--------|-------------|---------|
+| `--output <PATH>` | Write to file instead of stdout | stdout |
+| `--list` | List available templates | `false` |
+
+### Available Templates
+
+| Template | Aliases | Description |
+|----------|---------|-------------|
+| `github` | `gh`, `github-actions` | GitHub Actions workflow |
+| `gitlab` | `gl`, `gitlab-ci` | GitLab CI configuration |
+| `circleci` | `circle` | CircleCI configuration |
+
+### Examples
+
+```bash
+# Output GitHub Actions workflow
+zenv template github
+
+# Write GitLab CI config to file
+zenv template gitlab --output .gitlab-ci.yml
+
+# Output CircleCI config
+zenv template circleci
+
+# List available templates
+zenv template --list
+
+# Use aliases
+zenv template gh
+zenv template gl -o .gitlab-ci.yml
+```
+
+### Output
+
+The generated templates include:
+- Pre-configured triggers for `.env*` and schema file changes
+- zenv installation step
+- Validation with `zenv check --allow-missing-env`
+- Commented examples for docs generation and secret detection
+
+**GitHub Actions example:**
+```yaml
+name: Validate Environment
+
+on:
+  push:
+    paths:
+      - '.env*'
+      - 'env.schema.json'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install zenv
+        run: cargo install zorath-env
+      - name: Validate .env
+        run: zenv check --allow-missing-env
 ```
 
 ---

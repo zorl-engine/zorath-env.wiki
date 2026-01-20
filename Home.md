@@ -2,7 +2,7 @@
 
 Welcome to the **zenv** documentation wiki.
 
-**Package:** `zorath-env` | **Binary:** `zenv` | **Version:** 0.3.6
+**Package:** `zorath-env` | **Binary:** `zenv` | **Version:** 0.3.7
 
 ## What is zenv?
 
@@ -31,6 +31,8 @@ Environment configuration files commonly suffer from:
 - **Auto-fix** common issues with `zenv fix` (with backup)
 - **Code scanning** with `zenv scan` (9 languages supported)
 - **Cache management** with `zenv cache`
+- **CI/CD templates** with `zenv template` (GitHub, GitLab, CircleCI)
+- **Duplicate key detection** with line numbers in check output
 - **Required and optional** variable designation with default values
 - **Validation rules** including min/max constraints, length limits, and regex patterns
 - **Secret detection** to catch accidentally committed credentials
