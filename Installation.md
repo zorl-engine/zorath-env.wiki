@@ -65,7 +65,7 @@ Make the binary executable: `chmod +x zenv-linux`
 
 ```bash
 zenv --version
-# zenv v0.3.5
+# zenv v0.3.6
 ```
 
 ## Check for Updates

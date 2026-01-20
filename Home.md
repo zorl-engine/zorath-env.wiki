@@ -2,7 +2,7 @@
 
 Welcome to the **zenv** documentation wiki.
 
-**Package:** `zorath-env` | **Binary:** `zenv` | **Version:** 0.3.5
+**Package:** `zorath-env` | **Binary:** `zenv` | **Version:** 0.3.6
 
 ## What is zenv?
 
