@@ -1,6 +1,6 @@
 # Commands
 
-zenv has seven commands: `check`, `diff`, `docs`, `init`, `example`, `version`, and `completions`.
+zenv has twelve commands: `check`, `diff`, `docs`, `init`, `example`, `version`, `completions`, `export`, `doctor`, `fix`, `scan`, and `cache`.
 
 ---
 
@@ -23,7 +23,10 @@ zenv check [OPTIONS]
 | `--allow-missing-env` | Allow missing .env file | `true` |
 | `--detect-secrets` | Scan for potential secrets | `false` |
 | `--watch` | Watch mode for continuous validation | `false` |
+| `--format <FORMAT>` | Output format: `text` or `json` | `text` |
 | `--no-cache` | Skip schema cache (for remote schemas) | `false` |
+| `--verify-hash <HASH>` | Verify remote schema SHA-256 hash | None |
+| `--ca-cert <PATH>` | Custom CA certificate (PEM format) | None |
 
 ### Examples
 
@@ -52,8 +55,17 @@ zenv check --schema https://example.com/env.schema.json
 # Skip cache for fresh fetch
 zenv check --schema https://example.com/env.schema.json --no-cache
 
+# Verify remote schema integrity
+zenv check --schema https://example.com/schema.json --verify-hash abc123def456...
+
+# Use custom CA certificate for internal servers
+zenv check --schema https://internal.corp/schema.json --ca-cert /path/to/ca.pem
+
 # Watch mode (continuous validation)
 zenv check --watch
+
+# JSON output for CI/CD
+zenv check --format json
 ```
 
 ### Watch Mode
@@ -158,6 +170,8 @@ zenv diff <FILE_A> <FILE_B> [OPTIONS]
 | `--schema <PATH>` | Also check schema compliance | None |
 | `--format <FORMAT>` | Output format: `text` or `json` | `text` |
 | `--no-cache` | Skip schema cache (for remote schemas) | `false` |
+| `--verify-hash <HASH>` | Verify remote schema SHA-256 hash | None |
+| `--ca-cert <PATH>` | Custom CA certificate (PEM format) | None |
 
 ### Examples
 
@@ -217,6 +231,8 @@ zenv docs [OPTIONS]
 | `--schema <PATH>` | Path to schema file | `env.schema.json` |
 | `--format <FORMAT>` | Output format: `markdown`, `md`, `json` | `markdown` |
 | `--no-cache` | Skip schema cache (for remote schemas) | `false` |
+| `--verify-hash <HASH>` | Verify remote schema SHA-256 hash | None |
+| `--ca-cert <PATH>` | Custom CA certificate (PEM format) | None |
 
 ### Examples
 
@@ -333,6 +349,8 @@ zenv example [OPTIONS]
 | `--output <PATH>` | Output file (stdout if not specified) | stdout |
 | `--include-defaults` | Include default values | `false` |
 | `--no-cache` | Skip schema cache (for remote schemas) | `false` |
+| `--verify-hash <HASH>` | Verify remote schema SHA-256 hash | None |
+| `--ca-cert <PATH>` | Custom CA certificate (PEM format) | None |
 
 ### Examples
 
@@ -413,19 +431,19 @@ zenv version --check-update
 
 **Version only:**
 ```
-zenv v0.3.4
+zenv v0.3.5
 ```
 
 **Up to date:**
 ```
-zenv v0.3.4
+zenv v0.3.5
 You are on the latest version.
 ```
 
-**Update available:**
+**Update available (example for users on older versions):**
 ```
-zenv v0.3.3
-Latest: v0.3.4 (update available)
+zenv v0.3.4
+Latest: v0.3.5 (update available)
 Changelog: https://github.com/zorl-engine/zorath-env/blob/main/CHANGELOG.md
 Releases: https://github.com/zorl-engine/zorath-env/releases
 Run: cargo install zorath-env --force
@@ -469,6 +487,292 @@ zenv completions powershell > zenv.ps1
 
 # Evaluate directly
 eval "$(zenv completions bash)"
+```
+
+---
+
+## zenv export
+
+Exports `.env` files to various deployment formats.
+
+### Usage
+
+```
+zenv export <ENV_FILE> --format <FORMAT> [OPTIONS]
+```
+
+### Arguments
+
+| Argument | Description |
+|----------|-------------|
+| `ENV_FILE` | Path to .env file to export |
+
+### Options
+
+| Option | Description | Default |
+|--------|-------------|---------|
+| `--format <FORMAT>` | Output format (required) | None |
+| `--schema <PATH>` | Filter to only schema-defined variables | None |
+| `--output <PATH>` | Write to file instead of stdout | stdout |
+| `--no-cache` | Skip schema cache (for remote schemas) | `false` |
+| `--verify-hash <HASH>` | Verify remote schema SHA-256 hash | None |
+| `--ca-cert <PATH>` | Custom CA certificate (PEM format) | None |
+
+### Supported Formats
+
+| Format | Output |
+|--------|--------|
+| `shell` | `export FOO="bar"` |
+| `docker` | `ENV FOO=bar` |
+| `k8s` | Kubernetes ConfigMap YAML |
+| `json` | JSON object |
+| `systemd` | `Environment="FOO=bar"` |
+| `dotenv` | `FOO=bar` |
+
+### Examples
+
+```bash
+# Export to shell script
+zenv export .env --format shell > env.sh
+
+# Export for Dockerfile
+zenv export .env --format docker
+
+# Export Kubernetes ConfigMap
+zenv export .env --format k8s > configmap.yaml
+
+# Export as JSON
+zenv export .env --format json
+
+# Export only schema-defined variables
+zenv export .env --format docker --schema env.schema.json
+```
+
+---
+
+## zenv doctor
+
+Runs comprehensive health diagnostics.
+
+### Usage
+
+```
+zenv doctor
+```
+
+### Output
+
+```
+zenv Doctor
+===========
+
+Installation
+  Version: 0.3.5
+  Binary: /usr/local/bin/zenv
+
+Schema Files
+  env.schema.json: found
+
+Environment Files
+  .env: found
+  .env.local: found
+
+Cache
+  Path: ~/.cache/zorath-env
+  Entries: 3
+
+Shell Completions
+  bash: not installed
+  zsh: installed
+```
+
+### Checks
+
+- **Installation**: Version and binary location
+- **Schema Files**: Finds env.schema.json, env.schema.yaml
+- **Environment Files**: Finds .env, .env.local, .env.development
+- **Cache**: Remote schema cache status
+- **Shell Completions**: Which shells have completions installed
+
+---
+
+## zenv fix
+
+Automatically fixes common `.env` issues with backup.
+
+### Usage
+
+```
+zenv fix [OPTIONS]
+```
+
+### Options
+
+| Option | Description | Default |
+|--------|-------------|---------|
+| `--env <PATH>` | Path to .env file | `.env` |
+| `--schema <PATH>` | Path to schema file | `env.schema.json` |
+| `--sort` | Sort variables alphabetically | `false` |
+| `--add-missing` | Add missing required variables with defaults | `false` |
+| `--remove-unknown` | Remove variables not in schema | `false` |
+| `--dry-run` | Show changes without applying | `false` |
+| `--no-backup` | Skip creating backup file | `false` |
+| `--no-cache` | Skip schema cache (for remote schemas) | `false` |
+| `--verify-hash <HASH>` | Verify remote schema SHA-256 hash | None |
+| `--ca-cert <PATH>` | Custom CA certificate (PEM format) | None |
+
+### Examples
+
+```bash
+# Preview changes
+zenv fix --dry-run
+
+# Sort variables
+zenv fix --sort
+
+# Add missing variables with their defaults
+zenv fix --add-missing
+
+# Remove unknown variables
+zenv fix --remove-unknown
+
+# Full cleanup
+zenv fix --sort --add-missing --remove-unknown
+
+# Apply without backup
+zenv fix --sort --no-backup
+```
+
+### Output
+
+**Dry run:**
+```
+Would make the following changes:
+  + Add: LOG_LEVEL=info (default)
+  - Remove: DEPRECATED_VAR
+  ~ Sort: 15 variables
+```
+
+**Applied:**
+```
+Backup created: .env.backup
+Fixed 3 issues in .env
+```
+
+---
+
+## zenv scan
+
+Scans source code for environment variable usage.
+
+### Usage
+
+```
+zenv scan [OPTIONS]
+```
+
+### Options
+
+| Option | Description | Default |
+|--------|-------------|---------|
+| `--path <DIR>` | Directory to scan | `.` |
+| `--schema <PATH>` | Path to schema file | `env.schema.json` |
+| `--format <FORMAT>` | Output format: `text` or `json` | `text` |
+| `--show-unused` | Show variables in schema but not in code | `false` |
+| `--no-cache` | Skip schema cache (for remote schemas) | `false` |
+| `--verify-hash <HASH>` | Verify remote schema SHA-256 hash | None |
+| `--ca-cert <PATH>` | Custom CA certificate (PEM format) | None |
+
+### Supported Languages
+
+- JavaScript / TypeScript
+- Python
+- Go
+- Rust
+- Ruby
+- PHP
+- Java
+- C#
+- Shell scripts
+
+### Examples
+
+```bash
+# Scan current directory
+zenv scan
+
+# Show unused variables
+zenv scan --show-unused
+
+# Scan specific directory
+zenv scan --path src/
+
+# JSON output
+zenv scan --format json
+```
+
+### Output
+
+```
+Scanning 142 files...
+
+Unused (in schema but not in code):
+  - OLD_API_KEY
+  - LEGACY_MODE
+
+Used variables: 23
+Files scanned: 142
+Languages: JavaScript, TypeScript, Python
+```
+
+---
+
+## zenv cache
+
+Manages the remote schema cache.
+
+### Usage
+
+```
+zenv cache <SUBCOMMAND>
+```
+
+### Subcommands
+
+| Subcommand | Description |
+|------------|-------------|
+| `path` | Show cache directory path |
+| `list` | List all cached schemas with ages |
+| `clear [URL]` | Clear all cache or specific URL |
+
+### Examples
+
+```bash
+# Show cache directory
+zenv cache path
+
+# List cached schemas
+zenv cache list
+
+# Clear all cache
+zenv cache clear
+
+# Clear specific URL
+zenv cache clear https://example.com/schema.json
+```
+
+### Output
+
+**List:**
+```
+Cached schemas:
+  1. https://example.com/schema.json (2h ago)
+  2. https://team.dev/env.schema.json (15m ago)
+```
+
+**Clear:**
+```
+Cleared 2 cached schemas
 ```
 
 ---

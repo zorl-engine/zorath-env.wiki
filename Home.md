@@ -2,11 +2,11 @@
 
 Welcome to the **zenv** documentation wiki.
 
-**Package:** `zorath-env` | **Binary:** `zenv` | **Version:** 0.3.4
+**Package:** `zorath-env` | **Binary:** `zenv` | **Version:** 0.3.5
 
 ## What is zenv?
 
-zenv is a lightweight command-line tool for validating `.env` files against JSON schemas and generating documentation.
+zenv is a lightweight command-line tool for validating `.env` files against JSON/YAML schemas and generating documentation.
 
 ## The Problem
 
@@ -22,7 +22,15 @@ Environment configuration files commonly suffer from:
 
 ## Core Features
 
-- **Type validation** for strings, integers, floats, booleans, URLs, and enums
+- **Type validation** for 14 types: string, int, float, bool, url, enum, uuid, email, ipv4, ipv6, semver, port, date, hostname
+- **YAML schema support** (.yaml/.yml) in addition to JSON
+- **Severity levels** for warnings vs errors (non-blocking validation)
+- **JSON output** via `--format json` for CI/CD integration
+- **Export** to 6 formats: shell, docker, k8s, json, systemd, dotenv
+- **Health diagnostics** via `zenv doctor`
+- **Auto-fix** common issues with `zenv fix` (with backup)
+- **Code scanning** with `zenv scan` (9 languages supported)
+- **Cache management** with `zenv cache`
 - **Required and optional** variable designation with default values
 - **Validation rules** including min/max constraints, length limits, and regex patterns
 - **Secret detection** to catch accidentally committed credentials
@@ -36,6 +44,7 @@ Environment configuration files commonly suffer from:
 - **Schema inheritance** extending base schemas up to 10 levels deep
 - **Markdown/JSON documentation** generation
 - **Remote schemas** via HTTPS URLs with automatic caching
+- **Remote schema security** with hash verification and custom CA certificates
 - **Automatic fallback** detection for `.env.local` and `.env.development`
 - **Update checking** via `zenv version --check-update`
 - **Shell completions** for bash, zsh, fish, and PowerShell

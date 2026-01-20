@@ -8,7 +8,7 @@ Frequently asked questions about zenv.
 
 ### What is zenv?
 
-zenv is a command-line tool that validates `.env` files against a JSON schema. It ensures your environment variables have the correct types, required fields are present, and generates documentation.
+zenv is a command-line tool that validates `.env` files against JSON or YAML schemas. It ensures your environment variables have the correct types, required fields are present, and generates documentation.
 
 ### Why not just use dotenv?
 
@@ -169,6 +169,9 @@ No. All detection happens locally. Nothing is sent anywhere.
 
 ### What types does zenv support?
 
+zenv supports 14 types:
+
+**Core types:**
 | Type | Description | Example |
 |------|-------------|---------|
 | `string` | Any text | `API_KEY=abc123` |
@@ -177,6 +180,18 @@ No. All detection happens locally. Nothing is sent anywhere.
 | `bool` | Boolean | `DEBUG=true` |
 | `url` | Valid URL | `DB=postgres://...` |
 | `enum` | One of values | `ENV=production` |
+
+**Specialized types:**
+| Type | Description | Example |
+|------|-------------|---------|
+| `uuid` | UUID v4 | `ID=550e8400-e29b-41d4-a716-446655440000` |
+| `email` | Email address | `ADMIN=admin@example.com` |
+| `ipv4` | IPv4 address | `HOST=192.168.1.1` |
+| `ipv6` | IPv6 address | `IPV6=::1` |
+| `semver` | Semantic version | `VERSION=1.0.0` |
+| `port` | Port (1-65535) | `PORT=8080` |
+| `date` | ISO date | `DATE=2024-01-15` |
+| `hostname` | Hostname | `HOST=api.example.com` |
 
 ### How do I make a variable optional?
 
@@ -225,6 +240,45 @@ Use `extends`:
   "EXTRA_VAR": { "type": "string" }
 }
 ```
+
+### How do I use remote schemas?
+
+Fetch from HTTPS URLs:
+
+```bash
+zenv check --schema https://example.com/env.schema.json
+```
+
+Cache is automatic (1-hour TTL). Use `--no-cache` to bypass.
+
+### How do I verify remote schema integrity?
+
+Use `--verify-hash` with the SHA-256 hash:
+
+```bash
+zenv check --schema https://example.com/schema.json --verify-hash abc123def456...
+```
+
+Hash prefix matching (16+ chars) is supported for convenience.
+
+### How do I use schemas from internal HTTPS servers?
+
+Use `--ca-cert` with your corporate CA certificate:
+
+```bash
+zenv check --schema https://internal.corp/schema.json --ca-cert /path/to/ca.pem
+```
+
+The certificate must be in PEM format.
+
+### Why am I getting "rate limited" errors?
+
+Remote schemas have a 60-second rate limit per URL to prevent excessive fetching. Options:
+
+1. Wait for the rate limit to expire
+2. Use `--no-cache` to bypass (fetches fresh but ignores rate limit)
+3. Increase in `.zenvrc`: `"rate_limit_seconds": 120`
+4. Disable: `"rate_limit_seconds": 0`
 
 ---
 

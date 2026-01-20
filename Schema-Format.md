@@ -1,9 +1,12 @@
 # Schema Format
 
-The `env.schema.json` file defines your environment variables, their types, requirements, and documentation.
+The schema file defines your environment variables, their types, requirements, and documentation.
+
+**Supported formats:** JSON (`.json`) and YAML (`.yaml`, `.yml`)
 
 ## Basic Structure
 
+**JSON:**
 ```json
 {
   "VARIABLE_NAME": {
@@ -15,16 +18,26 @@ The `env.schema.json` file defines your environment variables, their types, requ
 }
 ```
 
+**YAML:**
+```yaml
+VARIABLE_NAME:
+  type: string
+  required: true
+  default: value
+  description: What this variable does
+```
+
 ## Fields
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `type` | string | Yes | Data type |
+| `type` | string | Yes | Data type (14 types supported) |
 | `required` | boolean | No | Is this variable required? (default: false) |
 | `default` | any | No | Default value when not set |
 | `description` | string | No | Human-readable description |
 | `values` | array | For enum | Allowed values for enum type |
 | `validate` | object | No | Validation constraints |
+| `severity` | string | No | `error` (default) or `warning` |
 
 ## Supported Types
 
@@ -107,6 +120,108 @@ One of a predefined set of values (case-sensitive).
 }
 ```
 
+### uuid
+
+UUID version 4 format.
+
+```json
+{
+  "SESSION_ID": {
+    "type": "uuid",
+    "required": true
+  }
+}
+```
+
+### email
+
+Valid email address format.
+
+```json
+{
+  "ADMIN_EMAIL": {
+    "type": "email",
+    "required": true
+  }
+}
+```
+
+### ipv4
+
+IPv4 address in dotted decimal notation.
+
+```json
+{
+  "SERVER_IP": {
+    "type": "ipv4",
+    "default": "127.0.0.1"
+  }
+}
+```
+
+### ipv6
+
+IPv6 address in standard notation.
+
+```json
+{
+  "IPV6_ADDR": {
+    "type": "ipv6"
+  }
+}
+```
+
+### semver
+
+Semantic version format (MAJOR.MINOR.PATCH).
+
+```json
+{
+  "APP_VERSION": {
+    "type": "semver",
+    "default": "1.0.0"
+  }
+}
+```
+
+### port
+
+Valid network port (1-65535).
+
+```json
+{
+  "HTTP_PORT": {
+    "type": "port",
+    "default": "8080"
+  }
+}
+```
+
+### date
+
+ISO 8601 date format (YYYY-MM-DD).
+
+```json
+{
+  "RELEASE_DATE": {
+    "type": "date"
+  }
+}
+```
+
+### hostname
+
+Valid hostname or domain name.
+
+```json
+{
+  "API_HOST": {
+    "type": "hostname",
+    "default": "localhost"
+  }
+}
+```
+
 ## Validation Rules
 
 Add constraints with the `validate` field.
@@ -164,6 +279,31 @@ Add constraints with the `validate` field.
 | `max_length` | int | Maximum string length |
 | `pattern` | string | Regex pattern for string |
 
+## Severity Levels
+
+Control whether validation failures block CI or just warn.
+
+| Severity | Behavior |
+|----------|----------|
+| `error` | Fails validation (exit code 1) - **default** |
+| `warning` | Reports issue but passes validation (exit code 0) |
+
+```json
+{
+  "ANALYTICS_KEY": {
+    "type": "string",
+    "required": true,
+    "severity": "warning",
+    "description": "Optional analytics tracking key"
+  }
+}
+```
+
+Use warnings for:
+- Optional configurations that should be reviewed
+- Deprecated variables that still work
+- Non-critical integrations
+
 ## Schema Inheritance
 
 Extend a base schema using `extends`:
@@ -215,6 +355,41 @@ zenv check --schema https://example.com/env.schema.json --no-cache
 - `--no-cache` flag to bypass cache
 - Remote schemas can extend other remote schemas
 - Relative URLs in `extends` resolved against parent schema URL
+
+### Remote Schema Security
+
+**Hash Verification** - Prevent tampering with SHA-256 verification:
+
+```bash
+# Verify schema integrity
+zenv check --schema https://team.dev/schema.json --verify-hash abc123def456...
+
+# Prefix matching supported (16+ chars)
+zenv check --schema https://team.dev/schema.json --verify-hash abc123def456
+```
+
+Hash mismatches fail with a clear error showing expected vs actual hash.
+
+**Custom CA Certificates** - For internal enterprise servers:
+
+```bash
+zenv check --schema https://internal.corp/env.schema.json --ca-cert /path/to/ca.pem
+```
+
+The certificate must be in PEM format.
+
+**Rate Limiting** - Prevents excessive network requests:
+- Default: 60 seconds between fetches per URL
+- Cached content served within rate limit window
+- `--no-cache` bypasses both cache and rate limit
+- Configure in `.zenvrc`: `"rate_limit_seconds": 120` (or `0` to disable)
+
+**Security Best Practices:**
+1. Always use HTTPS URLs (HTTP is rejected)
+2. Use `--verify-hash` for production schemas
+3. Pin schema versions in URLs when possible
+4. Store CA certificates securely
+5. Review schema changes before accepting new hashes
 
 ## Complete Example
 

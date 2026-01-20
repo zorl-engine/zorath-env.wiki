@@ -96,7 +96,7 @@ jobs:
   uses: zorl-engine/zorath-env/.github/actions/zenv-action@main
   with:
     schema: env.schema.json
-    version: '0.3.4'
+    version: '0.3.5'
 ```
 
 ### With Secret Detection
@@ -112,6 +112,51 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo install zorath-env
       - run: zenv check --env .env.example --detect-secrets
+```
+
+### With Remote Schema Security
+
+For production deployments using remote schemas with hash verification:
+
+```yaml
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo install zorath-env
+
+      # Verify schema integrity with hash stored in secrets
+      - run: |
+          zenv check --env .env.example \
+            --schema https://company.dev/prod.schema.json \
+            --verify-hash ${{ secrets.SCHEMA_HASH }}
+```
+
+Store the trusted schema hash in GitHub Secrets.
+
+### With Enterprise CA Certificates
+
+For internal enterprise servers with custom certificates:
+
+```yaml
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo install zorath-env
+
+      - name: Setup CA Certificate
+        run: echo "${{ secrets.CORPORATE_CA_CERT }}" > /tmp/ca.pem
+
+      - name: Validate with Internal Schema
+        run: |
+          zenv check --env .env.example \
+            --schema https://internal.corp/env.schema.json \
+            --ca-cert /tmp/ca.pem
 ```
 
 ## Other CI Platforms
@@ -200,6 +245,8 @@ RUN zenv check --env .env.example
 4. **Multi-environment** - Validate all environment configs
 5. **Generate docs** - Keep documentation in sync with `zenv docs`
 6. **Pin versions** - Use specific versions for reproducible builds
+7. **Secure remote schemas** - Use `--verify-hash` for production schemas
+8. **Enterprise TLS** - Store CA certificates securely in CI secrets
 
 ---
 
