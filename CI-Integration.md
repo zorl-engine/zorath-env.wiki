@@ -1,6 +1,6 @@
 # CI Integration
 
-zenv integrates into CI/CD pipelines with exit code `1` on validation failure.
+zenv integrates into CI/CD pipelines with structured exit codes: `1` for validation failure, `2` for file errors, `3` for schema errors.
 
 ## Quick Start with Templates
 
@@ -118,7 +118,7 @@ jobs:
   uses: zorl-engine/zorath-env/.github/actions/zenv-action@main
   with:
     schema: env.schema.json
-    version: '0.3.7'
+    version: '0.3.8'
 ```
 
 ### With Secret Detection

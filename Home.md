@@ -2,7 +2,7 @@
 
 Welcome to the **zenv** documentation wiki.
 
-**Package:** `zorath-env` | **Binary:** `zenv` | **Version:** 0.3.7
+**Package:** `zorath-env` | **Binary:** `zenv` | **Version:** 0.3.8
 
 ## What is zenv?
 
@@ -26,18 +26,18 @@ Environment configuration files commonly suffer from:
 - **YAML schema support** (.yaml/.yml) in addition to JSON
 - **Severity levels** for warnings vs errors (non-blocking validation)
 - **JSON output** via `--format json` for CI/CD integration
-- **Export** to 6 formats: shell, docker, k8s, json, systemd, dotenv
+- **Export** to 7 formats: shell, docker, k8s, json, systemd, dotenv, github-secrets
 - **Health diagnostics** via `zenv doctor`
 - **Auto-fix** common issues with `zenv fix` (with backup)
 - **Code scanning** with `zenv scan` (9 languages supported)
-- **Cache management** with `zenv cache`
+- **Cache management** with `zenv cache` (includes `cache stats` for health overview)
 - **CI/CD templates** with `zenv template` (GitHub, GitLab, CircleCI)
 - **Duplicate key detection** with line numbers in check output
 - **Required and optional** variable designation with default values
 - **Validation rules** including min/max constraints, length limits, and regex patterns
 - **Secret detection** to catch accidentally committed credentials
 - **Watch mode** for continuous validation during development
-- **Env file comparison** to diff environments and catch drift
+- **Env file comparison** to diff environments and catch drift (with typo detection)
 - **Variable interpolation** using `${VAR}` or `$VAR` syntax
 - **Multiline values** with quoted string support
 - **Escape sequences** like `\n`, `\t`, `\r` in double quotes

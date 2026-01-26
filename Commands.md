@@ -93,6 +93,8 @@ Press `Ctrl+C` to exit watch mode.
 |------|---------|
 | `0` | Validation passed |
 | `1` | Validation failed |
+| `2` | Input/file errors (not found, failed to read) |
+| `3` | Schema errors (invalid JSON, parse failures) |
 
 ### Output Examples
 
@@ -431,12 +433,12 @@ zenv version --check-update
 
 **Version only:**
 ```
-zenv v0.3.7
+zenv v0.3.8
 ```
 
 **Up to date:**
 ```
-zenv v0.3.7
+zenv v0.3.8
 You are on the latest version.
 ```
 
@@ -528,6 +530,7 @@ zenv export <ENV_FILE> --format <FORMAT> [OPTIONS]
 | `json` | JSON object |
 | `systemd` | `Environment="FOO=bar"` |
 | `dotenv` | `FOO=bar` |
+| `github-secrets` | `gh secret set FOO --body 'bar'` |
 
 ### Examples
 
@@ -567,7 +570,7 @@ zenv Doctor
 ===========
 
 Installation
-  Version: 0.3.7
+  Version: 0.3.8
   Binary: /usr/local/bin/zenv
 
 Schema Files
@@ -743,6 +746,7 @@ zenv cache <SUBCOMMAND>
 |------------|-------------|
 | `path` | Show cache directory path |
 | `list` | List all cached schemas with ages |
+| `stats` | Show cache statistics (size, count, TTL) |
 | `clear [URL]` | Clear all cache or specific URL |
 
 ### Examples
@@ -753,6 +757,9 @@ zenv cache path
 
 # List cached schemas
 zenv cache list
+
+# Show cache statistics
+zenv cache stats
 
 # Clear all cache
 zenv cache clear
