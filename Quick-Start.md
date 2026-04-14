@@ -22,6 +22,20 @@ zenv init
 
 This creates `env.schema.json` with inferred types.
 
+### Option A2: Use a framework preset
+
+```bash
+# List available presets
+zenv init --list-presets
+
+# Use a preset
+zenv init --preset nextjs
+zenv init --preset rails
+zenv init --preset django
+```
+
+Available presets: nextjs, rails, django, fastapi, express, laravel.
+
 ### Option B: Write manually
 
 Create `env.schema.json`:

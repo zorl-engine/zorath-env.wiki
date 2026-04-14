@@ -2,7 +2,7 @@
 
 Welcome to the **zenv** documentation wiki.
 
-**Package:** `zorath-env` | **Binary:** `zenv` | **Version:** 0.3.8
+**Package:** `zorath-env` | **Binary:** `zenv` | **Version:** 0.3.9
 
 ## What is zenv?
 
@@ -50,6 +50,9 @@ Environment configuration files commonly suffer from:
 - **Automatic fallback** detection for `.env.local` and `.env.development`
 - **Update checking** via `zenv version --check-update`
 - **Shell completions** for bash, zsh, fish, and PowerShell
+- **Global CLI flags** for `--config`, `--verbose`, `--quiet`, and `--no-color`
+- **Structured error types** with CliError enum (exit codes 1/2/3)
+- **Configuration file** (`.zenvrc`) for persistent project settings
 - **Language-agnostic** compatibility with any tech stack
 - **Zero dependencies** as a single standalone binary
 

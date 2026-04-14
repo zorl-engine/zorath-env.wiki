@@ -42,7 +42,7 @@ These templates include triggers for `.env*` and schema file changes, zenv insta
 |-------|-------------|---------|
 | `schema` | Path to schema file | `env.schema.json` |
 | `env-file` | Path to .env file | `.env` |
-| `allow-missing-env` | Allow missing .env | `true` |
+| `allow-missing-env` | Allow missing .env | `false` |
 | `version` | zenv version to use | `latest` |
 
 **Outputs:**
@@ -118,7 +118,7 @@ jobs:
   uses: zorl-engine/zorath-env/.github/actions/zenv-action@main
   with:
     schema: env.schema.json
-    version: '0.3.8'
+    version: '0.3.9'
 ```
 
 ### With Secret Detection

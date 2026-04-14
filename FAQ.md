@@ -343,6 +343,52 @@ Your app might use defaults or ignore type mismatches. zenv is stricter - that's
 
 ---
 
+## Configuration
+
+### What global flags are available?
+
+All commands support these global flags:
+
+| Flag | Description |
+|------|-------------|
+| `--config <PATH>` | Custom config file path |
+| `--verbose` | Show verbose diagnostic output |
+| `--quiet` | Suppress all diagnostic output |
+| `--no-color` | Disable colored output |
+
+The `--no-color` flag also respects the `NO_COLOR` environment variable and the `no_color` setting in `.zenvrc`.
+
+### What is .zenvrc?
+
+`.zenvrc` is a JSON configuration file for persistent project settings. Place it in your project root:
+
+```json
+{
+  "schema": "env.schema.json",
+  "env": ".env",
+  "allow_missing_env": false,
+  "format": "text",
+  "no_color": false,
+  "rate_limit_seconds": 60
+}
+```
+
+CLI flags always take precedence over `.zenvrc` values. zenv searches the current directory and parent directories for `.zenvrc`.
+
+### How do I use framework presets?
+
+Use `zenv init --preset` to generate a schema tailored to your framework:
+
+```bash
+zenv init --preset nextjs
+zenv init --preset rails
+zenv init --list-presets
+```
+
+Available presets: nextjs, rails, django, fastapi, express, laravel.
+
+---
+
 ## Community & Support
 
 ### Where can I get help?

@@ -20,7 +20,7 @@ zenv check [OPTIONS]
 |--------|-------------|---------|
 | `--env <PATH>` | Path to .env file | `.env` |
 | `--schema <PATH>` | Path to schema file | `env.schema.json` |
-| `--allow-missing-env` | Allow missing .env file | `true` |
+| `--allow-missing-env` | Allow missing .env file | `false` |
 | `--detect-secrets` | Scan for potential secrets | `false` |
 | `--watch` | Watch mode for continuous validation | `false` |
 | `--format <FORMAT>` | Output format: `text` or `json` | `text` |
@@ -295,6 +295,8 @@ zenv init [OPTIONS]
 |--------|-------------|---------|
 | `--example <PATH>` | Path to example file | `.env.example` |
 | `--schema <PATH>` | Output schema path | `env.schema.json` |
+| `--preset <NAME>` | Use a framework preset | None |
+| `--list-presets` | List available presets | `false` |
 
 ### Examples
 
@@ -307,7 +309,26 @@ zenv init --example .env.template
 
 # Custom output path
 zenv init --schema config/env.schema.json
+
+# Use a framework preset
+zenv init --preset nextjs
+zenv init --preset rails
+zenv init --preset django
+
+# List available presets
+zenv init --list-presets
 ```
+
+### Available Presets
+
+| Preset | Framework |
+|--------|-----------|
+| `nextjs` | Next.js |
+| `rails` | Ruby on Rails |
+| `django` | Django |
+| `fastapi` | FastAPI |
+| `express` | Express.js |
+| `laravel` | Laravel |
 
 ### Type Inference
 
@@ -433,19 +454,19 @@ zenv version --check-update
 
 **Version only:**
 ```
-zenv v0.3.8
+zenv v0.3.9
 ```
 
 **Up to date:**
 ```
-zenv v0.3.8
+zenv v0.3.9
 You are on the latest version.
 ```
 
 **Update available (example for users on older versions):**
 ```
 zenv v0.3.7
-Latest: v0.3.8 (update available)
+Latest: v0.3.9 (update available)
 Changelog: https://github.com/zorl-engine/zorath-env/blob/main/CHANGELOG.md
 Releases: https://github.com/zorl-engine/zorath-env/releases
 Run: cargo install zorath-env --force
@@ -560,7 +581,36 @@ Runs comprehensive health diagnostics.
 ### Usage
 
 ```
+zenv doctor [OPTIONS]
+```
+
+### Options
+
+| Option | Description | Default |
+|--------|-------------|---------|
+| `--env <PATH>` | Path to .env file | `.env` |
+| `--schema <PATH>` | Path to schema file | `env.schema.json` |
+| `--no-cache` | Skip schema cache (for remote schemas) | `false` |
+| `--verify-hash <HASH>` | Verify remote schema SHA-256 hash | None |
+| `--ca-cert <PATH>` | Custom CA certificate (PEM format) | None |
+
+### Examples
+
+```bash
+# Run full health check
 zenv doctor
+
+# Use custom schema path
+zenv doctor --schema custom.json
+
+# Use specific env file
+zenv doctor --env .env.local
+
+# With remote schema verification
+zenv doctor --schema https://example.com/schema.json --verify-hash abc123...
+
+# With custom CA certificate
+zenv doctor --schema https://internal.corp/schema.json --ca-cert /path/to/ca.pem
 ```
 
 ### Output
@@ -570,7 +620,7 @@ zenv Doctor
 ===========
 
 Installation
-  Version: 0.3.8
+  Version: 0.3.9
   Binary: /usr/local/bin/zenv
 
 Schema Files
@@ -615,11 +665,8 @@ zenv fix [OPTIONS]
 |--------|-------------|---------|
 | `--env <PATH>` | Path to .env file | `.env` |
 | `--schema <PATH>` | Path to schema file | `env.schema.json` |
-| `--sort` | Sort variables alphabetically | `false` |
-| `--add-missing` | Add missing required variables with defaults | `false` |
-| `--remove-unknown` | Remove variables not in schema | `false` |
-| `--dry-run` | Show changes without applying | `false` |
-| `--no-backup` | Skip creating backup file | `false` |
+| `--remove-unknown` | Remove keys not defined in schema | `false` |
+| `--dry-run` | Preview changes without modifying files | `false` |
 | `--no-cache` | Skip schema cache (for remote schemas) | `false` |
 | `--verify-hash <HASH>` | Verify remote schema SHA-256 hash | None |
 | `--ca-cert <PATH>` | Custom CA certificate (PEM format) | None |
@@ -630,21 +677,25 @@ zenv fix [OPTIONS]
 # Preview changes
 zenv fix --dry-run
 
-# Sort variables
-zenv fix --sort
+# Apply fixes (creates .env.backup automatically)
+zenv fix
 
-# Add missing variables with their defaults
-zenv fix --add-missing
-
-# Remove unknown variables
+# Also remove keys not in schema
 zenv fix --remove-unknown
 
-# Full cleanup
-zenv fix --sort --add-missing --remove-unknown
-
-# Apply without backup
-zenv fix --sort --no-backup
+# With remote schema verification
+zenv fix --schema https://example.com/schema.json --verify-hash abc123...
 ```
+
+### What it fixes
+
+- Adds missing required variables (with schema defaults)
+- Removes unknown keys (with `--remove-unknown`)
+
+### What it reports but does not fix
+
+- Invalid types (cannot guess correct value)
+- Invalid enum values (needs human choice)
 
 ### Output
 
@@ -653,13 +704,12 @@ zenv fix --sort --no-backup
 Would make the following changes:
   + Add: LOG_LEVEL=info (default)
   - Remove: DEPRECATED_VAR
-  ~ Sort: 15 variables
 ```
 
 **Applied:**
 ```
 Backup created: .env.backup
-Fixed 3 issues in .env
+Fixed 2 issues in .env
 ```
 
 ---
@@ -682,6 +732,7 @@ zenv scan [OPTIONS]
 | `--schema <PATH>` | Path to schema file | `env.schema.json` |
 | `--format <FORMAT>` | Output format: `text` or `json` | `text` |
 | `--show-unused` | Show variables in schema but not in code | `false` |
+| `--show-paths` | Show file:line paths for all found variables | `false` |
 | `--no-cache` | Skip schema cache (for remote schemas) | `false` |
 | `--verify-hash <HASH>` | Verify remote schema SHA-256 hash | None |
 | `--ca-cert <PATH>` | Custom CA certificate (PEM format) | None |
@@ -709,6 +760,9 @@ zenv scan --show-unused
 
 # Scan specific directory
 zenv scan --path src/
+
+# Show file:line locations for all found variables
+zenv scan --show-paths
 
 # JSON output
 zenv scan --format json
@@ -806,6 +860,7 @@ zenv template [NAME] [OPTIONS]
 |--------|-------------|---------|
 | `--output <PATH>` | Write to file instead of stdout | stdout |
 | `--list` | List available templates | `false` |
+| `--use-binary` | Use binary download instead of cargo install (faster) | `false` |
 
 ### Available Templates
 
@@ -829,6 +884,9 @@ zenv template circleci
 
 # List available templates
 zenv template --list
+
+# Use binary download (faster CI)
+zenv template github --use-binary
 
 # Use aliases
 zenv template gh
@@ -866,19 +924,55 @@ jobs:
 
 ---
 
-## Global Options
+## Global Flags
 
-| Option | Description |
-|--------|-------------|
+These flags work with any command:
+
+| Flag | Description |
+|------|-------------|
+| `--config <PATH>` | Path to config file (default: `.zenvrc` in current or parent directories) |
+| `--verbose` | Show verbose diagnostic output |
+| `--quiet` | Suppress all diagnostic output |
+| `--no-color` | Disable colored output (also respects `NO_COLOR` env var and `.zenvrc`) |
 | `--help`, `-h` | Show help |
 | `--version`, `-V` | Show version |
 
 ```bash
-zenv --help
-zenv check --help
-zenv diff --help
-zenv docs --help
+# Verbose output for debugging
+zenv check --verbose
+
+# Quiet mode for scripts
+zenv check --quiet
+
+# Disable colors (for CI logs or piping)
+zenv check --no-color
+
+# Use custom config file
+zenv check --config /path/to/.zenvrc
 ```
+
+## Configuration File (.zenvrc)
+
+zenv supports a `.zenvrc` JSON configuration file for persistent project settings. Place it in your project root.
+
+```json
+{
+  "schema": "env.schema.json",
+  "env": ".env",
+  "allow_missing_env": false,
+  "detect_secrets": false,
+  "format": "text",
+  "no_color": false,
+  "verbose": false,
+  "quiet": false,
+  "rate_limit_seconds": 60,
+  "scan_path": "."
+}
+```
+
+**Precedence:** CLI flags > `.zenvrc` values > hardcoded defaults.
+
+zenv searches for `.zenvrc` in the current directory and parent directories.
 
 ---
 
