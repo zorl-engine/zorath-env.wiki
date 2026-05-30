@@ -118,7 +118,7 @@ jobs:
   uses: zorl-engine/zorath-env/.github/actions/zenv-action@main
   with:
     schema: env.schema.json
-    version: '0.3.9'
+    version: '0.3.11'
 ```
 
 ### With Secret Detection

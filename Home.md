@@ -2,11 +2,11 @@
 
 Welcome to the **zenv** documentation wiki.
 
-**Package:** `zorath-env` | **Binary:** `zenv` | **Version:** 0.3.9
+**Package:** `zorath-env` | **Binary:** `zenv` | **Version:** 0.3.11
 
 ## What is zenv?
 
-zenv is a fast, lightweight command-line tool for validating `.env` files against JSON/YAML schemas and generating documentation.
+zenv is a fast, single-binary CLI for validating `.env` files against JSON/YAML schemas, detecting secrets, and generating documentation -- in any language. It is **AI-native**: it ships a built-in stdio MCP server (`zenv mcp`) and a Claude Code skill, so AI coding agents can drive it directly with no runtime, no hosting, and no telemetry.
 
 ## The Problem
 
@@ -22,6 +22,7 @@ Environment configuration files commonly suffer from:
 
 ## Core Features
 
+- **AI-native integration** -- a built-in stdio MCP server (`zenv mcp`, JSON-RPC 2.0 per MCP spec 2025-11-25; 5 tools, 3 resources, 3 prompts) AND a Claude Code skill, so AI agents drive zenv locally as a subprocess with no hosting and no telemetry
 - **Type validation** for 14 types: string, int, float, bool, url, enum, uuid, email, ipv4, ipv6, semver, port, date, hostname
 - **YAML schema support** (.yaml/.yml) in addition to JSON
 - **Severity levels** for warnings vs errors (non-blocking validation)

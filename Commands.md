@@ -454,19 +454,19 @@ zenv version --check-update
 
 **Version only:**
 ```
-zenv v0.3.9
+zenv v0.3.11
 ```
 
 **Up to date:**
 ```
-zenv v0.3.9
+zenv v0.3.11
 You are on the latest version.
 ```
 
 **Update available (example for users on older versions):**
 ```
 zenv v0.3.7
-Latest: v0.3.9 (update available)
+Latest: v0.3.11 (update available)
 Changelog: https://github.com/zorl-engine/zorath-env/blob/main/CHANGELOG.md
 Releases: https://github.com/zorl-engine/zorath-env/releases
 Run: cargo install zorath-env --force
@@ -620,7 +620,7 @@ zenv Doctor
 ===========
 
 Installation
-  Version: 0.3.9
+  Version: 0.3.11
   Binary: /usr/local/bin/zenv
 
 Schema Files
@@ -921,6 +921,40 @@ jobs:
       - name: Validate .env
         run: zenv check --allow-missing-env
 ```
+
+---
+
+## zenv mcp
+
+Runs an in-binary stdio Model Context Protocol (MCP) server so AI coding agents (Claude Code, Cursor, Cline, Windsurf) can drive zenv directly. Speaks JSON-RPC 2.0 over stdin/stdout per [MCP spec 2025-11-25](https://modelcontextprotocol.io/specification/2025-11-25) -- no hosting, no telemetry, no vendor URL.
+
+### Usage
+
+```
+zenv mcp
+```
+
+### Client configuration
+
+Add to your MCP client config (Claude Code, Cursor, Cline, Windsurf):
+
+```json
+{
+  "mcpServers": {
+    "zenv": { "command": "zenv", "args": ["mcp"] }
+  }
+}
+```
+
+### Surface
+
+| Type | Items |
+|------|-------|
+| Tools (5) | `zenv_check`, `zenv_scan`, `zenv_diff`, `zenv_doctor`, `zenv_docs` -- each runs the matching subcommand with `--format json` |
+| Resources (3) | `zenv://schema` (active schema), `zenv://env` (masked `.env`), `zenv://docs` (machine-readable docs) |
+| Prompts (3) | `audit_env`, `new_var_workflow`, `diagnose_missing` |
+
+zenv also ships a **Claude Code skill** at `integrations/claude-code/SKILL.md` -- drop it into `~/.claude/skills/zenv/` to teach Claude Code when and how to drive zenv.
 
 ---
 
