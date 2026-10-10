@@ -97,6 +97,28 @@ No. It recognizes common access patterns in nine language families, respecting i
 
 The server targets stdio MCP and exposes five tools, three resources, and three prompts. Four tools return JSON serialized in text content; doctor returns plain text. Client configuration, working directory, lifecycle behavior, and cancellation support need verification with the actual client. Use `--config` for a deliberate project context. The [Claude Code skill](https://github.com/zorl-engine/zorath-env/tree/main/integrations/claude-code) is a separate integration.
 
+## Why does crates.io show Rust 1.85 while the README says Rust 1.99.0?
+
+The crates.io sidebar displays the package's minimum supported Rust version,
+declared as `rust-version = "1.85"`. The release is built and tested with the latest
+stable compiler, Rust 1.99.0 as of October 10, 2026. These describe different
+compatibility guarantees. Use `cargo +stable install zorath-env --locked` for a
+current stable toolchain; CI also tests the 1.85 minimum.
+
+## Why did the release run fail even though v0.3.13 was published?
+
+The v0.3.13 release published its binaries and crate, then the old website sync
+could not access the separate private website repository. The replacement sync
+now runs inside `Rex0Lux/zorl` with that repository's own GitHub token, hourly or
+by manual dispatch. Its metadata commit and Vercel deployment were verified.
+Historical failed runs keep their old workflow. See the current
+[release procedure](https://github.com/zorl-engine/zorath-env/blob/main/CONTRIBUTING.md#preparing-a-release)
+and [verification record](https://github.com/zorl-engine/zorath-env/blob/main/TESTED.md).
+
+The GitHub README badge can also lag because of GitHub's image cache. The stale
+v0.3.12 badge reported on October 10 was refreshed and verified as v0.3.13; it was
+not an unpublished crate or a second package.
+
 ## How do I report a problem or contribute?
 
 Include `zenv version`, OS/architecture, the exact command, exit code, and a minimal schema/env example with real secrets replaced. Use [Issues](https://github.com/zorl-engine/zorath-env/issues) for ordinary bugs and [private security reporting](https://github.com/zorl-engine/zorath-env/security/advisories/new) for vulnerabilities. See [CONTRIBUTING.md](https://github.com/zorl-engine/zorath-env/blob/main/CONTRIBUTING.md) for development, release, and wiki maintenance instructions.

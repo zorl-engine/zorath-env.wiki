@@ -142,4 +142,22 @@ zenv check --env .env.example --schema env.schema.json --detect-secrets
 
 Make the hook executable on Unix. This checks the working-tree file, not a staged snapshot, and secret findings remain warnings unless you add the JSON policy above. It supplements CI and review.
 
+## Publishing this project's website metadata
+
+The CLI release workflow publishes the crate and binaries from
+`zorl-engine/zorath-env`. Website synchronization is owned by `Rex0Lux/zorl` on
+`master`, using its own `GITHUB_TOKEN`, with an hourly schedule and a manual
+**Sync zenv release** action. It checks GitHub and crates.io publication, refuses
+downgrades, updates only zenv metadata, and verifies the live version. For an
+immediate update, an account with website repository access can run:
+
+```bash
+gh workflow run sync-zenv.yml --repo Rex0Lux/zorl --ref master
+```
+
+After deployment, the CLI repository's **Verify Website** action checks the three
+public zenv pages. Product descriptions, examples, counts, and wiki pages still
+need a separate release review. See
+[CONTRIBUTING.md](https://github.com/zorl-engine/zorath-env/blob/main/CONTRIBUTING.md#preparing-a-release).
+
 [Home](Home) | [Commands](Commands) | [FAQ](FAQ)
