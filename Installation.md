@@ -1,99 +1,80 @@
 # Installation
 
-zenv is a single binary with no runtime dependencies.
-
-## Pre-built Binary (Recommended)
-
-No Rust installation required:
-
-1. Go to the [Releases page](https://github.com/zorl-engine/zorath-env/releases/latest)
-2. Download the binary for your platform:
-   - Linux: `zenv-linux`
-   - macOS Intel: `zenv-macos-intel`
-   - macOS Apple Silicon: `zenv-macos-arm`
-   - Windows: `zenv.exe`
-
-3. Make executable and move to PATH:
-
-**Linux/macOS:**
-```bash
-chmod +x zenv-linux
-sudo mv zenv-linux /usr/local/bin/zenv
-```
-
-**Windows:**
-Move `zenv.exe` to a folder in your PATH.
+This guide targets **zenv v0.3.13**. The executable is named `zenv`; the Cargo package is `zorath-env`.
 
 ## Via Cargo
 
-Requires Rust 1.70+:
+Use the latest stable Rust toolchain: [Rust 1.99.0](https://blog.rust-lang.org/2026/10/01/Rust-1.99.0/), released October 1, 2026. The supported minimum for the locked v0.3.13 dependencies remains Rust 1.85.
 
 ```bash
-cargo install zorath-env
+rustup update stable
+cargo +stable install zorath-env --version 0.3.13 --locked
+zenv version
 ```
 
-## From Source
+The final command prints `zenv v0.3.13`. Cargo installs to its bin directory (normally `~/.cargo/bin` or `%USERPROFILE%\.cargo\bin`); that directory must be on PATH.
+
+## Prebuilt binaries
+
+No Rust toolchain is needed. Download the matching asset from the [v0.3.13 release](https://github.com/zorl-engine/zorath-env/releases/tag/v0.3.13):
+
+| Platform | Architecture | Asset |
+|---|---|---|
+| Linux with glibc, built on Ubuntu 24.04 | x86-64 | `zenv-linux` |
+| macOS | Intel x86-64 | `zenv-macos-intel` |
+| macOS | Apple Silicon ARM64 | `zenv-macos-arm` |
+| Windows | x86-64 | `zenv.exe` |
+
+Native binaries still depend on compatible OS libraries. There is no prebuilt Linux ARM or musl/Alpine asset in this release. Use Cargo on other supported Rust targets and verify the result on that platform.
+
+### Verify provenance
+
+With GitHub CLI installed, verify the downloaded asset before executing it. For example:
 
 ```bash
-git clone https://github.com/zorl-engine/zorath-env.git
+gh attestation verify zenv-linux --repo zorl-engine/zorath-env
+```
+
+Use the actual downloaded filename (`zenv.exe`, `zenv-macos-arm`, or `zenv-macos-intel`) on other platforms. Confirm verification succeeds and the reported repository/workflow matches the release you intended to install. The [release workflow](https://github.com/zorl-engine/zorath-env/blob/main/.github/workflows/release.yml) emits build provenance; the composite Action does not yet automatically verify downloaded attestations.
+
+### Add to PATH
+
+Linux example, from the download directory:
+
+```bash
+mkdir -p "$HOME/.local/bin"
+chmod +x zenv-linux
+cp zenv-linux "$HOME/.local/bin/zenv"
+export PATH="$HOME/.local/bin:$PATH"
+zenv version
+```
+
+For macOS, substitute `zenv-macos-arm` or `zenv-macos-intel` in both filename positions. Persist the PATH entry in your shell configuration if necessary. On Windows, place `zenv.exe` in a dedicated directory on your user PATH and reopen the terminal.
+
+If the OS blocks an unfamiliar executable, verify its source and provenance first, then use the OS's per-file approval flow if you trust it. Do not disable system-wide execution protections.
+
+## From source
+
+```bash
+git clone --branch v0.3.13 https://github.com/zorl-engine/zorath-env.git
 cd zorath-env
-cargo install --path .
+cargo +stable install --path . --locked
 ```
 
-## Test Without Installing
+For current development source, clone `main` instead. To run without installing from a checkout:
 
 ```bash
-git clone https://github.com/zorl-engine/zorath-env.git
-cd zorath-env
-cargo run -- check
+cargo +stable run --locked -- check --schema examples/env.schema.json --env examples/.env.example
 ```
 
-## Platform Notes
+## Updates and removal
 
-### Windows
-SmartScreen may block execution. Click "More info" then "Run anyway".
-
-### macOS
-Gatekeeper may show a warning. Either:
-- Right-click and select "Open"
-- Or run: `xattr -d com.apple.quarantine zenv-macos-*`
-
-### Linux
-Make the binary executable: `chmod +x zenv-linux`
-
-## Verify Installation
+`zenv version --check-update` queries crates.io over HTTPS. For the newest published crate:
 
 ```bash
-zenv --version
-# zenv v0.3.11
+cargo +stable install zorath-env --locked --force
 ```
 
-## Check for Updates
+Binary users can download and verify a new release, then replace their installed executable. Remove a Cargo installation with `cargo uninstall zorath-env`; remove a manual installation by deleting the executable you placed on PATH.
 
-```bash
-zenv version --check-update
-```
-
-## Update
-
-**Via Cargo:**
-```bash
-cargo install zorath-env --force
-```
-
-**Pre-built binary:**
-Download the latest release and replace the existing binary.
-
-## Uninstall
-
-**Via Cargo:**
-```bash
-cargo uninstall zorath-env
-```
-
-**Pre-built binary:**
-Remove the binary from your PATH (e.g., `rm /usr/local/bin/zenv`).
-
----
-
-[Back to Home](Home) | [Next: Quick Start](Quick-Start)
+[Home](Home) | [Next: Quick Start](Quick-Start)

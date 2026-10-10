@@ -1,96 +1,54 @@
 # zenv Wiki
 
-Welcome to the **zenv** documentation wiki.
+**Package:** `zorath-env` | **Binary:** `zenv` | **Current release:** [v0.3.13](https://github.com/zorl-engine/zorath-env/releases/tag/v0.3.13) (October 10, 2026)
 
-**Package:** `zorath-env` | **Binary:** `zenv` | **Version:** 0.3.11
+zenv validates `.env` files against JSON or YAML schemas in any language stack. Use it during development and CI to check configuration, find likely secrets, compare environments, and generate documentation. A built-in stdio MCP server and a Claude Code skill let compatible AI clients use the local CLI.
 
-## What is zenv?
+## Start here
 
-zenv is a fast, single-binary CLI for validating `.env` files against JSON/YAML schemas, detecting secrets, and generating documentation -- in any language. It is **AI-native**: it ships a built-in stdio MCP server (`zenv mcp`) and a Claude Code skill, so AI coding agents can drive it directly with no runtime, no hosting, and no telemetry.
+1. [Install zenv](Installation), then run `zenv version`.
+2. Follow the [Quick Start](Quick-Start) to create a schema and a matching env file.
+3. Run `zenv check --detect-secrets --format json` and review both errors and warnings.
+4. Add [CI validation](CI-Integration) for your reviewed example/configuration files.
 
-## The Problem
+## What ships today
 
-Environment configuration files commonly suffer from:
+- **14 commands:** check, diff, docs, init, example, export, doctor, fix, scan, cache, template, version, completions, and mcp.
+- **14 types**, required/optional fields, error/warning severity, and type-specific bounds or regex rules.
+- JSON/YAML schemas, local inheritance, HTTPS schemas with SHA-256 pins, custom trust roots, and local caching.
+- **22 secret patterns**, plus URL-password and high-entropy checks. Findings are warnings, not automatic CI failures.
+- Source scanning for JavaScript/TypeScript, Python, Go, Rust, PHP, Ruby, Java, C#, and Kotlin.
+- Seven export formats: shell, Dockerfile, Kubernetes ConfigMap, JSON, systemd, dotenv, and GitHub Secrets scripts.
+- Six framework presets: Next.js, Rails, Django, FastAPI, Express, and Laravel.
+- Watch mode, comparison, repair previews/backups, documentation/example generation, and CI templates.
+- MCP: five tools, three resources, three prompts. Review client compatibility and output sensitivity before use.
 
-- Variables diverge across different deployment environments
-- Team members lack clarity on required variables or expected formats
-- CI pipelines fail late when environment variables are missing or malformed
-- Documentation becomes outdated and unreliable
-- Secrets accidentally leak into committed files
+v0.3.13 corrects CLI/MCP help and published guidance and is verified with Rust 1.99.0. It builds on v0.3.12, which hardens config discovery, inherited-schema pins, validation rules, watch updates, masking, MCP argument handling, cache cleanup, and release workflows. See the [changelog](https://github.com/zorl-engine/zorath-env/blob/main/CHANGELOG.md) and [verification record](https://github.com/zorl-engine/zorath-env/blob/main/TESTED.md) for tested behavior and remaining work. The CLI does not inject variables into your app, encrypt env files, or manage a hosted secret store.
 
-**The solution:** zenv makes your schema the source of truth.
+## Documentation
 
-## Core Features
+| Page | Covers |
+|---|---|
+| [Installation](Installation) | Rust/Cargo, platform binaries, provenance, updates |
+| [Quick Start](Quick-Start) | A working schema/env pair and daily workflow |
+| [Schema Format](Schema-Format) | Types, rules, defaults, secrets, inheritance, HTTPS |
+| [Commands](Commands) | All 14 commands, output formats, config, MCP |
+| [CI Integration](CI-Integration) | Pinned Action usage, templates, secret-warning policy |
+| [FAQ](FAQ) | Troubleshooting, privacy, limitations, common mistakes |
 
-- **AI-native integration** -- a built-in stdio MCP server (`zenv mcp`, JSON-RPC 2.0 per MCP spec 2025-11-25; 5 tools, 3 resources, 3 prompts) AND a Claude Code skill, so AI agents drive zenv locally as a subprocess with no hosting and no telemetry
-- **Type validation** for 14 types: string, int, float, bool, url, enum, uuid, email, ipv4, ipv6, semver, port, date, hostname
-- **YAML schema support** (.yaml/.yml) in addition to JSON
-- **Severity levels** for warnings vs errors (non-blocking validation)
-- **JSON output** via `--format json` for CI/CD integration
-- **Export** to 7 formats: shell, docker, k8s, json, systemd, dotenv, github-secrets
-- **Health diagnostics** via `zenv doctor`
-- **Auto-fix** common issues with `zenv fix` (with backup)
-- **Code scanning** with `zenv scan` (9 languages supported)
-- **Cache management** with `zenv cache` (includes `cache stats` for health overview)
-- **CI/CD templates** with `zenv template` (GitHub, GitLab, CircleCI)
-- **Duplicate key detection** with line numbers in check output
-- **Required and optional** variable designation with default values
-- **Validation rules** including min/max constraints, length limits, and regex patterns
-- **Secret detection** to catch accidentally committed credentials
-- **Watch mode** for continuous validation during development
-- **Env file comparison** to diff environments and catch drift (with typo detection)
-- **Variable interpolation** using `${VAR}` or `$VAR` syntax
-- **Multiline values** with quoted string support
-- **Escape sequences** like `\n`, `\t`, `\r` in double quotes
-- **Comments** both full-line and inline
-- **Shell export syntax** for `export VAR=value` format
-- **Schema inheritance** extending base schemas up to 10 levels deep
-- **Markdown/JSON documentation** generation
-- **Remote schemas** via HTTPS URLs with automatic caching
-- **Remote schema security** with hash verification and custom CA certificates
-- **Automatic fallback** detection for `.env.local` and `.env.development`
-- **Update checking** via `zenv version --check-update`
-- **Shell completions** for bash, zsh, fish, and PowerShell
-- **Global CLI flags** for `--config`, `--verbose`, `--quiet`, and `--no-color`
-- **Structured error types** with CliError enum (exit codes 1/2/3)
-- **Configuration file** (`.zenvrc`) for persistent project settings
-- **Language-agnostic** compatibility with any tech stack
-- **Zero dependencies** as a single standalone binary
+## Privacy and output handling
 
-## Quick Start
+Local schemas with local parents can be validated offline. Explicit HTTPS schemas (including inherited parents) and `zenv version --check-update` make network requests. zenv does not upload env values or send telemetry. MCP uses local stdin/stdout; your AI client controls whether results are sent to a model provider.
 
-```bash
-cargo install zorath-env
-zenv init
-zenv check
-zenv docs > ENVIRONMENT.md
-```
+Masking recognizes common sensitive values and schema `secret: true` declarations, but cannot guarantee that every secret is recognized. Exports contain actual values; documentation and examples can contain schema defaults. Review before sharing or committing.
 
-## Privacy
+## Project links
 
-zenv runs entirely locally. No uploads, no secret fetching, no phoning home.
+- [CLI repository](https://github.com/zorl-engine/zorath-env), branch `main`
+- [crates.io package](https://crates.io/crates/zorath-env)
+- [Product website](https://zorl.cloud/zenv) and [website documentation](https://zorl.cloud/zenv/docs)
+- [Website repository](https://github.com/Rex0Lux/zorl), branch `master` (separate access)
+- [Report a bug](https://github.com/zorl-engine/zorath-env/issues) or [report a security vulnerability privately](https://github.com/zorl-engine/zorath-env/security/advisories/new)
+- [Community: r/zorath_env](https://www.reddit.com/r/zorath_env/)
 
-## Wiki Pages
-
-- [Installation](Installation) - How to install zenv
-- [Quick Start](Quick-Start) - Get up and running in minutes
-- [Schema Format](Schema-Format) - Define your environment schema
-- [Commands](Commands) - All available commands
-- [CI Integration](CI-Integration) - Use zenv in your CI/CD pipeline
-- [FAQ](FAQ) - Frequently asked questions
-
-## Links
-
-- [Official Site](https://zorl.cloud)
-- [Documentation](https://zorl.cloud/zenv/docs)
-- [GitHub](https://github.com/zorl-engine/zorath-env)
-- [crates.io](https://crates.io/crates/zorath-env)
-- [Issues](https://github.com/zorl-engine/zorath-env/issues)
-
-## Community
-
-- [Reddit: r/zorath_env](https://www.reddit.com/r/zorath_env/)
-
----
-
-**Built by [Zorath LLC](https://zorl.cloud) - Infrastructure for builders.**
+Built by [Zorath LLC](https://zorl.cloud).

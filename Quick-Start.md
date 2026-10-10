@@ -1,173 +1,92 @@
 # Quick Start
 
-Get zenv up and running in three steps.
+These examples target **v0.3.13**. [Install zenv](Installation) and work in a new directory so existing configuration is preserved.
 
-## Step 1: Install
+## 1. Define the schema
 
-```bash
-cargo install zorath-env
-```
-
-Or download a [pre-built binary](https://github.com/zorl-engine/zorath-env/releases/latest).
-
-## Step 2: Create a Schema
-
-### Option A: Auto-generate from .env.example
-
-If you have a `.env.example` file:
-
-```bash
-zenv init
-```
-
-This creates `env.schema.json` with inferred types.
-
-### Option A2: Use a framework preset
-
-```bash
-# List available presets
-zenv init --list-presets
-
-# Use a preset
-zenv init --preset nextjs
-zenv init --preset rails
-zenv init --preset django
-```
-
-Available presets: nextjs, rails, django, fastapi, express, laravel.
-
-### Option B: Write manually
-
-Create `env.schema.json`:
+Save this as `env.schema.json`:
 
 ```json
 {
   "DATABASE_URL": {
     "type": "url",
     "required": true,
-    "description": "PostgreSQL connection string"
+    "description": "Database connection URL",
+    "secret": true
   },
   "PORT": {
     "type": "int",
-    "required": false,
     "default": 3000,
-    "description": "HTTP server port"
+    "validate": { "min": 1024, "max": 65535 }
   },
-  "DEBUG": {
-    "type": "bool",
-    "required": false,
-    "default": false,
-    "description": "Enable debug mode"
-  }
+  "DEBUG": { "type": "bool", "default": false }
 }
 ```
 
-## Step 3: Validate
+## 2. Create the env file
+
+Save this nonproduction example as `.env`:
+
+```dotenv
+DATABASE_URL=postgres://localhost:5432/example
+PORT=3000
+DEBUG=false
+```
+
+Use your real local values when configuring an application, and keep real env files and backups out of Git. Schema defaults are generation/repair metadata: `check` does not fill missing values or inject them into your process. A valid schema default allows a required key to be absent during `check`, but your application must still supply or implement that fallback.
+
+## 3. Validate
 
 ```bash
-zenv check
+zenv check --env .env --schema env.schema.json
+zenv check --env .env --schema env.schema.json --detect-secrets --format json
 ```
 
-**Success:**
-```
-zenv: OK
-```
+Both examples exit 0 with this fixture. Change `PORT` to `invalid` to see a validation failure (exit 1), then restore it. Secret findings and warning-severity issues can coexist with exit 0: inspect `warnings`, `duplicate_warnings`, and `secret_warnings` as well as `valid` in JSON output.
 
-**Errors:**
-```
-zenv check failed:
-
-- DATABASE_URL: expected url, got 'not-a-url'
-- PORT: expected int, got 'three thousand'
-- API_KEY: missing (required)
-```
-
-## Bonus Commands
-
-### Generate documentation
+## 4. Generate docs and a shareable example
 
 ```bash
-zenv docs > ENVIRONMENT.md
+zenv docs --schema env.schema.json > ENVIRONMENT.md
+zenv example --schema env.schema.json --output .env.example --include-defaults
+zenv check --env .env.example --schema env.schema.json
 ```
 
-### Generate .env.example from schema
+Review the generated example before committing it. Defaults may contain sensitive values; do not publish real credentials. Typed placeholders cover common constraints, but arbitrary regex rules can need manual completion. A generated placeholder is not a usable credential.
+
+## Starting from existing files or a framework
+
+Instead of writing a schema manually, infer a new schema from an existing reviewed `.env.example`:
 
 ```bash
-zenv example --output .env.example
+zenv init --example .env.example --schema generated.schema.json
 ```
 
-### Check for accidentally committed secrets
+Or use one of six presets:
 
 ```bash
-zenv check --detect-secrets
+zenv init --list-presets
+zenv init --preset nextjs --schema nextjs.schema.json
 ```
 
-### Compare two .env files
+Presets: `nextjs`, `rails`, `django`, `fastapi`, `express`, `laravel`. Review inferred types and requirements before adopting a generated schema. Do not overwrite an existing schema unintentionally.
+
+## Daily workflow
 
 ```bash
-zenv diff .env.development .env.production
+zenv doctor
+zenv check --watch
+zenv scan --path src --show-unused --show-paths --format json
+zenv diff .env.local .env.production --schema env.schema.json --format json
+zenv fix --dry-run
 ```
 
-## File Structure
+Watch continues until interrupted. Scanning finds recognizable source-code references, not every dynamic lookup. Diff honors supplied schema secret declarations. After reviewing a repair preview, `zenv fix` adds missing required keys and creates a local backup; `--remove-unknown` also removes undeclared keys. Repair cannot choose your credentials or correct arbitrary invalid values.
 
-| File | Purpose |
-|------|---------|
-| `.env` | Actual environment variables (gitignored) |
-| `.env.example` | Template for developers (committed) |
-| `env.schema.json` | Schema - source of truth (committed) |
+## Discovery and parsing
 
-### Env File Fallback
+Default schema discovery tries `env.schema.json`, then `env.schema.yaml`, then `env.schema.yml`. `--schema` and `.zenvrc` can select another file. When the selected env name is the default `.env` and absent, fallback tries `.env.local`, `.env.development`, then `.env.development.local`; a different explicit missing path is an error.
 
-When `.env` doesn't exist, zenv automatically tries:
+The parser supports comments, `export KEY=value`, quoted multiline values, and double-quoted escapes. Interpolation of `$VAR` and `${VAR}` happens after parsing, including in single-quoted values; single quotes are not a literal-interpolation escape. See [FAQ](FAQ) before sharing files with tools that use different dotenv semantics.
 
-1. `.env.local`
-2. `.env.development`
-3. `.env.development.local`
-
-Useful for Next.js and similar frameworks.
-
-## .env Syntax
-
-### Comments
-
-```env
-# Full-line comment
-DATABASE_URL=postgres://localhost/db  # inline comment
-```
-
-### Export prefix
-
-```env
-export DATABASE_URL=postgres://localhost/db
-export NODE_ENV=development
-```
-
-### Variable interpolation
-
-```env
-BASE_URL=https://api.example.com
-API_ENDPOINT=${BASE_URL}/v2
-```
-
-## Custom Paths
-
-```bash
-# Custom .env location
-zenv check --env .env.production
-
-# Custom schema location
-zenv check --schema config/env.schema.json
-
-# Custom example file for init
-zenv init --example .env.template
-```
-
-## Next Steps
-
-- [Schema Format](Schema-Format) - Learn the full schema syntax
-- [Commands](Commands) - All available commands
-- [CI Integration](CI-Integration) - Automate validation in your pipeline
-
----
-
-[Back to Home](Home) | [Previous: Installation](Installation) | [Next: Schema Format](Schema-Format)
+[Home](Home) | [Schema Format](Schema-Format) | [Commands](Commands) | [CI Integration](CI-Integration)

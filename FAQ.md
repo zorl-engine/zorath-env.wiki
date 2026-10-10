@@ -1,414 +1,104 @@
 # FAQ
 
-Frequently asked questions about zenv.
+Answers describe **zenv v0.3.13**. Start with [Quick Start](Quick-Start) or [Commands](Commands) for runnable examples.
 
----
+## What is zenv for?
 
-## General
+zenv validates `.env` configuration against a schema during development and CI. It also compares env files, scans recognizable source references, generates examples/docs, previews repairs, exports values, and exposes local MCP tools. It works independently of the application's language.
 
-### What is zenv?
+It does not load variables into your app process, encrypt env files, rotate secrets, or provide a hosted vault. Those are separate concerns. See the [comparison and R&D notes](https://github.com/zorl-engine/zorath-env/blob/main/docs/comparison.md) and [verification record](https://github.com/zorl-engine/zorath-env/blob/main/TESTED.md) for current limits and remaining work.
 
-zenv is a command-line tool that validates `.env` files against JSON or YAML schemas. It ensures your environment variables have the correct types, required fields are present, and generates documentation.
+## Is it free? Does it need Rust installed?
 
-### Why not just use dotenv?
+The project is MIT-licensed. Prebuilt native binaries do not need a Rust toolchain, but do need a compatible OS/architecture. Cargo/source installation needs Rust 1.85 or newer for the locked v0.3.13 dependencies. Use the latest stable toolchain, [Rust 1.99.0](https://blog.rust-lang.org/2026/10/01/Rust-1.99.0/), for current development and verification. [Installation](Installation) lists supported release assets and provenance verification.
 
-dotenv loads environment variables but doesn't validate them. zenv validates before your app runs, catching configuration errors early.
+Rust's safety model reduces classes of implementation errors; it does not establish that the CLI cannot crash or has no bugs.
 
-| Tool | Loads vars | Validates types | Generates docs |
-|------|-----------|-----------------|----------------|
-| dotenv | Yes | No | No |
-| zenv | No | Yes | Yes |
+## Why is the package called zorath-env but the command zenv?
 
-They're complementary: use dotenv to load, zenv to validate.
-
-### Does zenv work with my programming language?
-
-Yes! zenv is language-agnostic. It validates `.env` files (plain text) against JSON schemas. Works with:
-
-- Node.js
-- Python
-- Go
-- Ruby
-- Rust
-- Java
-- PHP
-- Any language that uses .env files
-
-### Why Rust?
-
-- **Single binary** - No runtime dependencies
-- **Fast** - Validates in milliseconds
-- **Portable** - Works on Linux, macOS, Windows
-- **Reliable** - Memory-safe, no crashes
-
-### Does zenv send data anywhere?
-
-No. zenv runs entirely locally. No uploads, no secret fetching, no analytics, no phoning home.
-
----
-
-## Installation
-
-### How do I install zenv?
-
-**Easiest (no Rust needed):**
-Download from [Releases](https://github.com/zorl-engine/zorath-env/releases/latest)
-
-**With Rust:**
-```bash
-cargo install zorath-env
-```
-
-### I don't have Rust. Can I still use zenv?
-
-Yes! Download pre-built binaries from the [Releases page](https://github.com/zorl-engine/zorath-env/releases/latest). Available for Linux, macOS (Intel & ARM), and Windows.
-
-### How do I update zenv?
+Install package `zorath-env`, then run binary `zenv`:
 
 ```bash
-cargo install zorath-env --force
+cargo +stable install zorath-env --version 0.3.13 --locked
+zenv version
 ```
 
-Or download the latest release.
+The CLI repository is `zorl-engine/zorath-env` on `main`; its wiki is a separate repository. The website is maintained separately in `Rex0Lux/zorl` on `master`. A CLI release does not automatically prove that the website or wiki content is current.
 
-### How do I check for updates?
+## Does zenv send my secrets anywhere?
+
+zenv does not upload env values or send telemetry. Local schemas with local parents can be checked offline. Explicit HTTPS schemas, inherited remote parents, and update checks make outbound requests. MCP communicates over local stdin/stdout, but your AI client can send results to its model provider. Review both client policy and result contents.
+
+## Why did secret detection still exit 0?
+
+`--detect-secrets` adds warnings; it is not a fail-on-secret switch. A valid check can have nonempty `secret_warnings`. Use the [JSON policy example](CI-Integration#fail-ci-on-secret-findings) if CI must reject findings.
+
+Detection includes 22 regex patterns (including AWS, OpenAI, Anthropic, Stripe, GitHub/GitLab, Slack/Discord credentials and webhooks, HuggingFace, Datadog, private keys, and JWTs), plus URL-password and high-entropy checks. Patterns can miss credentials or produce false positives. `secret: false` skips detection for a reviewed public field; it does not disable every output mask.
+
+## Is masked output safe to publish?
+
+Review it first. Masking uses key/value heuristics and `secret: true` declarations when the schema is available. Pass the schema to `diff` for declared sensitivity. An unmasked value is not evidence that it is public. Exports contain raw values, and schema/docs/example output can expose defaults. Keep real `.env` files and backups out of Git.
+
+## Do defaults satisfy missing required variables?
+
+For validation, yes: `check` accepts an absent required key when it has a valid schema default. That default is not written into the env file or injected into your application. Your application must implement its own fallback. Defaults are also used in docs, example generation, and repair. Without a default, an absent required key fails validation (or warns if its severity is `warning`). `--allow-missing-env` skips value validation when the selected file does not exist, so schema-only success does not prove deployability.
+
+## Which schema fields and types are supported?
+
+There are 14 types. `type` defaults to `string`, `required` to `false`, and `severity` to `error`. Severity can also be `warning`; `info` is unsupported. Unknown variable/rule fields and incompatible rules fail schema loading.
+
+`uuid` checks the hyphenated hexadecimal shape, not UUID v4 specifically. Dates must be real calendar dates, floats must be finite, and IPv6/SemVer values must parse correctly. Regex and length rules apply to `string`; integer bounds to `int`; floating bounds to `float`. See [Schema Format](Schema-Format).
+
+## Can schemas extend other schemas?
+
+Yes, using top-level `extends`. Children replace complete variable definitions. Cycles and excessive depth are rejected. Local parents must resolve inside the child schema directory; absolute/local escaping paths are rejected. HTTPS parents are allowed. A pinned root requires an independent `extends_hash` for every parent in the chain. See [inheritance](Schema-Format#schema-inheritance).
+
+## Why does my schema hash or corporate URL fail?
+
+`--verify-hash` requires 64 hexadecimal characters or a prefix of at least 32; examples with only a few hex digits are invalid. Obtain the expected hash from a separately trusted source, and remember inherited parents need their own pins.
+
+Only public HTTPS destinations are supported. Custom PEM CA certificates change trust roots, not destination restrictions. Private IPs, internal hosts, redirects, and environment proxies remain unsupported for schema fetches. Use a reviewed local copy on private/proxy-only networks.
+
+## Why is a remote schema stale or rate limited?
+
+Cache entries last one hour. The default fetch interval is 60 seconds per URL, while a fresh valid cached entry is still usable. To deliberately refetch, use `--no-cache` or clear that URL first:
 
 ```bash
-zenv version --check-update
+zenv cache clear https://schemas.example.com/env.schema.json
 ```
 
----
+This removes content and associated rate-limit metadata. `rate_limit_seconds` in `.zenvrc` controls the fetch interval; increasing it increases the wait. Zero disables the limiter, and `--no-cache` bypasses both cache and rate limiting.
 
-## Usage
+## Why is a different env/schema/config file being selected?
 
-### Where should env.schema.json go?
+CLI flags override config defaults. Default schemas are tried as `env.schema.json`, then `.yaml`, then `.yml`. When the selected env name is `.env` and absent, fallback tries `.env.local`, `.env.development`, then `.env.development.local`. Another explicitly selected missing path fails.
 
-In your project root, next to `.env` and `.env.example`:
+Config discovery walks ancestors to the project boundary (`.git`, `Cargo.toml`, `package.json`, `pyproject.toml`, or `go.mod`). Configured relative env/schema/CA paths are relative to the config's directory. Explicit CLI paths are relative to the current directory. Use `--config` to select a file and `zenv doctor` to inspect selection; invalid config fails visibly.
 
-```
-my-project/
-  .env              # Actual env (gitignored)
-  .env.example      # Template (committed)
-  env.schema.json   # Schema (committed)
-  package.json
-```
+## Are quoting and interpolation identical to my dotenv library?
 
-### Should I commit env.schema.json?
+Not necessarily. zenv supports multiline quoted values, comments, `export` prefixes, double-quoted escapes, and `$VAR` / `${VAR}` interpolation. Interpolation happens after parsing even for single-quoted input; single quotes prevent escape decoding, not interpolation. Verify special-character behavior against your application's loader. A strict literal dotenv mode is a future R&D item, not a current feature.
 
-Yes! It's your source of truth. Commit it so all team members and CI use the same validation.
+## Why does export reject a positional file or multiline Docker value?
 
-### Should I commit .env?
+Use `zenv export --env .env --format json`, not a positional env path. Docker output produces Dockerfile `ENV` statements and rejects multiline values; it is not Docker `--env-file` input. `--schema` filters keys but does not validate values. Exports are unmasked; review target format semantics before use.
 
-No. Never commit `.env` - it contains secrets. Commit `.env.example` instead.
+## What can fix and doctor actually do?
 
-### How do I validate different environments?
+`fix --dry-run` previews adding missing required keys and optional removal of unknown keys. Applying `fix` creates a local backup and writes atomically. Invalid values and real credentials need manual correction. There is no sort option.
 
-Use the `--env` flag:
+`doctor` checks selected schema/env/config/cache, interpolation, and validation. It produces plain text, not JSON. It does not inspect Git ignore rules or source references; use `scan` separately for code/schema drift.
 
-```bash
-zenv check --env .env.development
-zenv check --env .env.staging
-zenv check --env .env.production
-```
+## Does scan find every environment variable my program uses?
 
-### How do I compare two .env files?
+No. It recognizes common access patterns in nine language families, respecting its file discovery rules. Dynamic variable names, wrappers, generated code, and unsupported syntax can be missed. `--show-unused` identifies schema entries not seen by this scan; it is not proof they can be deleted. See [scan](Commands#zenv-scan) for JSON fields and exit behavior.
 
-Use the `diff` command:
+## Does MCP support my AI client?
 
-```bash
-zenv diff .env.development .env.production
-```
+The server targets stdio MCP and exposes five tools, three resources, and three prompts. Four tools return JSON serialized in text content; doctor returns plain text. Client configuration, working directory, lifecycle behavior, and cancellation support need verification with the actual client. Use `--config` for a deliberate project context. The [Claude Code skill](https://github.com/zorl-engine/zorath-env/tree/main/integrations/claude-code) is a separate integration.
 
-Add `--schema` to also check schema compliance:
+## How do I report a problem or contribute?
 
-```bash
-zenv diff .env.dev .env.prod --schema env.schema.json
-```
+Include `zenv version`, OS/architecture, the exact command, exit code, and a minimal schema/env example with real secrets replaced. Use [Issues](https://github.com/zorl-engine/zorath-env/issues) for ordinary bugs and [private security reporting](https://github.com/zorl-engine/zorath-env/security/advisories/new) for vulnerabilities. See [CONTRIBUTING.md](https://github.com/zorl-engine/zorath-env/blob/main/CONTRIBUTING.md) for development, release, and wiki maintenance instructions.
 
----
-
-## Secret Detection
-
-### How do I detect secrets in my .env files?
-
-Use the `--detect-secrets` flag:
-
-```bash
-zenv check --detect-secrets
-```
-
-### What secrets does zenv detect?
-
-- AWS Access Keys and Secret Keys
-- Stripe API keys (`sk_live_`, `sk_test_`, etc.)
-- GitHub tokens (`ghp_`, `gho_`, `ghs_`, `ghr_`)
-- GitLab tokens (`glpat-`)
-- Slack tokens (`xoxb-`, `xoxp-`, etc.)
-- Google API keys (`AIza...`)
-- Heroku, SendGrid, Twilio, Mailchimp API keys
-- npm tokens (`npm_...`)
-- Private key headers (RSA, SSH, PGP)
-- JWT tokens
-- URLs with embedded passwords
-- High-entropy strings (possible secrets)
-
-### What should I do if secrets are detected?
-
-1. Don't commit the file with real secrets
-2. Replace real values with placeholders in `.env.example`
-3. Use environment variables or secret managers for real values
-4. Add `.env` to `.gitignore`
-
-### Does secret detection upload my secrets anywhere?
-
-No. All detection happens locally. Nothing is sent anywhere.
-
----
-
-## Schema
-
-### What types does zenv support?
-
-zenv supports 14 types:
-
-**Core types:**
-| Type | Description | Example |
-|------|-------------|---------|
-| `string` | Any text | `API_KEY=abc123` |
-| `int` | Integer | `PORT=3000` |
-| `float` | Decimal | `RATE=1.5` |
-| `bool` | Boolean | `DEBUG=true` |
-| `url` | Valid URL | `DB=postgres://...` |
-| `enum` | One of values | `ENV=production` |
-
-**Specialized types:**
-| Type | Description | Example |
-|------|-------------|---------|
-| `uuid` | UUID v4 | `ID=550e8400-e29b-41d4-a716-446655440000` |
-| `email` | Email address | `ADMIN=admin@example.com` |
-| `ipv4` | IPv4 address | `HOST=192.168.1.1` |
-| `ipv6` | IPv6 address | `IPV6=::1` |
-| `semver` | Semantic version | `VERSION=1.0.0` |
-| `port` | Port (1-65535) | `PORT=8080` |
-| `date` | ISO date | `DATE=2024-01-15` |
-| `hostname` | Hostname | `HOST=api.example.com` |
-
-### How do I make a variable optional?
-
-Set `required: false` (or omit it - false is the default):
-
-```json
-{
-  "OPTIONAL_VAR": {
-    "type": "string",
-    "required": false
-  }
-}
-```
-
-### How do I set a default value?
-
-```json
-{
-  "PORT": {
-    "type": "int",
-    "default": 3000
-  }
-}
-```
-
-### How do I restrict to specific values?
-
-Use the `enum` type:
-
-```json
-{
-  "LOG_LEVEL": {
-    "type": "enum",
-    "values": ["debug", "info", "warn", "error"]
-  }
-}
-```
-
-### How does schema inheritance work?
-
-Use `extends`:
-
-```json
-{
-  "extends": "base.schema.json",
-  "EXTRA_VAR": { "type": "string" }
-}
-```
-
-### How do I use remote schemas?
-
-Fetch from HTTPS URLs:
-
-```bash
-zenv check --schema https://example.com/env.schema.json
-```
-
-Cache is automatic (1-hour TTL). Use `--no-cache` to bypass.
-
-### How do I verify remote schema integrity?
-
-Use `--verify-hash` with the SHA-256 hash:
-
-```bash
-zenv check --schema https://example.com/schema.json --verify-hash abc123def456...
-```
-
-Hash prefix matching (16+ chars) is supported for convenience.
-
-### How do I use schemas from internal HTTPS servers?
-
-Use `--ca-cert` with your corporate CA certificate:
-
-```bash
-zenv check --schema https://internal.corp/schema.json --ca-cert /path/to/ca.pem
-```
-
-The certificate must be in PEM format.
-
-### Why am I getting "rate limited" errors?
-
-Remote schemas have a 60-second rate limit per URL to prevent excessive fetching. Options:
-
-1. Wait for the rate limit to expire
-2. Use `--no-cache` to bypass (fetches fresh but ignores rate limit)
-3. Increase in `.zenvrc`: `"rate_limit_seconds": 120`
-4. Disable: `"rate_limit_seconds": 0`
-
----
-
-## .env Features
-
-### How does variable interpolation work?
-
-Reference other variables with `${VAR}` or `$VAR`:
-
-```env
-BASE_URL=https://api.example.com
-API_ENDPOINT=${BASE_URL}/v2
-```
-
-### Can I use multiline values?
-
-Yes, with quoted strings:
-
-```env
-SSH_KEY="-----BEGIN RSA PRIVATE KEY-----
-MIIEowIBAAKCAQEA...
------END RSA PRIVATE KEY-----"
-```
-
-### What escape sequences work?
-
-In double-quoted strings: `\n`, `\t`, `\r`, `\\`, `\"`
-
-Single-quoted strings are literal (no escape processing).
-
----
-
-## Troubleshooting
-
-### "zenv: command not found"
-
-Add cargo bin to your PATH:
-
-```bash
-export PATH="$HOME/.cargo/bin:$PATH"
-```
-
-### "No such file: .env"
-
-Specify the file explicitly:
-
-```bash
-zenv check --env .env.example
-```
-
-### "No such file: env.schema.json"
-
-Create a schema:
-
-```bash
-zenv init
-```
-
-### Validation fails but my app works
-
-Your app might use defaults or ignore type mismatches. zenv is stricter - that's the point! Fix the .env to match the schema.
-
----
-
-## Configuration
-
-### What global flags are available?
-
-All commands support these global flags:
-
-| Flag | Description |
-|------|-------------|
-| `--config <PATH>` | Custom config file path |
-| `--verbose` | Show verbose diagnostic output |
-| `--quiet` | Suppress all diagnostic output |
-| `--no-color` | Disable colored output |
-
-The `--no-color` flag also respects the `NO_COLOR` environment variable and the `no_color` setting in `.zenvrc`.
-
-### What is .zenvrc?
-
-`.zenvrc` is a JSON configuration file for persistent project settings. Place it in your project root:
-
-```json
-{
-  "schema": "env.schema.json",
-  "env": ".env",
-  "allow_missing_env": false,
-  "format": "text",
-  "no_color": false,
-  "rate_limit_seconds": 60
-}
-```
-
-CLI flags always take precedence over `.zenvrc` values. zenv searches the current directory and parent directories for `.zenvrc`.
-
-### How do I use framework presets?
-
-Use `zenv init --preset` to generate a schema tailored to your framework:
-
-```bash
-zenv init --preset nextjs
-zenv init --preset rails
-zenv init --list-presets
-```
-
-Available presets: nextjs, rails, django, fastapi, express, laravel.
-
----
-
-## Community & Support
-
-### Where can I get help?
-
-- **Reddit:** [r/zorath_env](https://www.reddit.com/r/zorath_env/)
-- **GitHub Issues:** [Report bugs](https://github.com/zorl-engine/zorath-env/issues)
-- **Documentation:** [zorl.cloud/zenv/docs](https://zorl.cloud/zenv/docs)
-
-### How do I report a bug?
-
-Open an issue: [github.com/zorl-engine/zorath-env/issues](https://github.com/zorl-engine/zorath-env/issues)
-
-### How do I request a feature?
-
-Open an issue or post on [r/zorath_env](https://www.reddit.com/r/zorath_env/).
-
-### Can I contribute?
-
-Yes! Fork the repo, make changes, submit a PR. See [CONTRIBUTING.md](https://github.com/zorl-engine/zorath-env/blob/main/CONTRIBUTING.md).
-
----
-
-[Back to Home](Home) | [Previous: CI Integration](CI-Integration)
+[Home](Home) | [Installation](Installation) | [Commands](Commands)

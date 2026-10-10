@@ -1,942 +1,221 @@
 # Commands
 
-zenv has thirteen commands: `check`, `diff`, `docs`, `init`, `example`, `version`, `completions`, `export`, `doctor`, `fix`, `scan`, `cache`, and `template`.
+Reference for **v0.3.13**: 14 commands. Run `zenv <command> --help` for the installed executable's option list. Paths below are examples; select files that exist in your project.
 
----
+## Shared schema options
+
+`check`, `diff`, `docs`, `example`, `export`, `doctor`, `fix`, and `scan` accept:
+
+| Option | Purpose |
+|---|---|
+| `--schema <PATH_OR_URL>` | Select a JSON/YAML file or public HTTPS schema |
+| `--no-cache [true/false]` | Bypass remote cache and rate limiting |
+| `--verify-hash <HASH>` | Trusted SHA-256 digest: 64 hex characters, or a prefix of at least 32 |
+| `--ca-cert <PATH>` | PEM trust roots for public HTTPS endpoints |
+
+For commands that require a schema, default discovery tries `env.schema.json`, `.yaml`, then `.yml`; `.zenvrc` can select a different path. Schema selection is optional for `diff` (compliance/masking) and `export` (key filtering). [Schema Format](Schema-Format) explains inherited pins and network restrictions.
+
+Boolean options with optional values accept a bare flag or `--flag=false` to override config. Other switches, such as `--watch` and `--dry-run`, are simple flags.
 
 ## zenv check
 
-Validates your `.env` file against the schema.
-
-### Usage
-
-```
-zenv check [OPTIONS]
-```
-
-### Options
-
-| Option | Description | Default |
-|--------|-------------|---------|
-| `--env <PATH>` | Path to .env file | `.env` |
-| `--schema <PATH>` | Path to schema file | `env.schema.json` |
-| `--allow-missing-env` | Allow missing .env file | `false` |
-| `--detect-secrets` | Scan for potential secrets | `false` |
-| `--watch` | Watch mode for continuous validation | `false` |
-| `--format <FORMAT>` | Output format: `text` or `json` | `text` |
-| `--no-cache` | Skip schema cache (for remote schemas) | `false` |
-| `--verify-hash <HASH>` | Verify remote schema SHA-256 hash | None |
-| `--ca-cert <PATH>` | Custom CA certificate (PEM format) | None |
-
-### Examples
+Validate env values, required keys, types, and rules. Unknown keys, duplicates, warning-severity issues, and secret findings are reported according to their category.
 
 ```bash
-# Default paths
 zenv check
-
-# Custom .env file
-zenv check --env .env.production
-
-# Custom schema
-zenv check --schema config/env.schema.json
-
-# Both custom
-zenv check --env .env.staging --schema config/env.schema.json
-
-# Require .env file to exist
+zenv check --env .env.production --schema env.schema.json --format json
+zenv check --detect-secrets --format json
 zenv check --allow-missing-env=false
-
-# Also scan for potential secrets
-zenv check --detect-secrets
-
-# Use remote schema
-zenv check --schema https://example.com/env.schema.json
-
-# Skip cache for fresh fetch
-zenv check --schema https://example.com/env.schema.json --no-cache
-
-# Verify remote schema integrity
-zenv check --schema https://example.com/schema.json --verify-hash abc123def456...
-
-# Use custom CA certificate for internal servers
-zenv check --schema https://internal.corp/schema.json --ca-cert /path/to/ca.pem
-
-# Watch mode (continuous validation)
 zenv check --watch
-
-# JSON output for CI/CD
-zenv check --format json
 ```
 
-### Watch Mode
+| Option | Default / behavior |
+|---|---|
+| `--env <PATH>` | `.env`, or config selection |
+| `--allow-missing-env [true/false]` | `false`; when missing, validate schema only and skip env requirements |
+| `--detect-secrets [true/false]` | `false`; 22 regex patterns plus URL-password/entropy checks |
+| `--watch` | Revalidate continuously; stop with Ctrl+C |
+| `--format <FORMAT>` | `text` or `json`; default `text` unless configured |
 
-The `--watch` flag enables continuous validation during development:
+JSON contains `valid`, `errors`, `warnings`, `duplicate_warnings`, `secret_warnings`, and `stats`. Secret warnings do **not** by themselves make `valid` false or change the exit code to 1. See [CI policy](CI-Integration#fail-ci-on-secret-findings).
 
-- Monitors .env and schema files for changes
-- Delta detection: only shows changed variables
-- Schema change detection: revalidates on schema updates
-- Timestamped output for clear tracking
-- Terminal bell on errors
-
-```bash
-zenv check --watch
-# [14:32:15] Watching .env and env.schema.json...
-# [14:32:20] Change detected in .env
-# zenv: OK
-```
-
-Press `Ctrl+C` to exit watch mode.
-
-### Exit Codes
+### Exit codes
 
 | Code | Meaning |
-|------|---------|
-| `0` | Validation passed |
-| `1` | Validation failed |
-| `2` | Input/file errors (not found, failed to read) |
-| `3` | Schema errors (invalid JSON, parse failures) |
+|---|---|
+| 0 | No blocking validation errors; warnings may exist |
+| 1 | Validation failure |
+| 2 | Usage/input/config error |
+| 3 | Schema loading, definition, or fetch error |
 
-### Output Examples
+Input/schema failures may report diagnostics on stderr rather than a normal check JSON object. Preserve the exit code when consuming output.
 
-**Success:**
-```
-zenv: OK
-```
+### Watch mode
 
-**Validation errors:**
-```
-zenv check failed:
-
-- DATABASE_URL: expected url, got 'not-a-url'
-- PORT: expected int, got 'three thousand'
-- API_KEY: missing (required)
-- OLD_VAR: not in schema (unknown key)
-```
-
-### Secret Detection
-
-The `--detect-secrets` flag scans for potential secrets that shouldn't be committed:
-
-```bash
-zenv check --detect-secrets
-```
-
-**Detected patterns:**
-- AWS Access Keys and Secret Keys (`AKIA...`, `aws_secret_access_key`)
-- Stripe API keys (`sk_live_`, `sk_test_`, `pk_live_`, `pk_test_`)
-- GitHub tokens (`ghp_`, `gho_`, `ghs_`, `ghr_`)
-- GitLab tokens (`glpat-`)
-- Slack tokens (`xoxb-`, `xoxp-`, `xoxa-`)
-- Google API keys (`AIza...`)
-- Heroku, SendGrid, Twilio, Mailchimp API keys
-- npm tokens (`npm_...`)
-- Private key headers (`-----BEGIN RSA PRIVATE KEY-----`, etc.)
-- JWT tokens
-- URLs with embedded passwords
-- High-entropy strings (possible secrets)
-
-**Output:**
-```
-Warning: Potential secrets detected:
-
-- AWS_SECRET_KEY (line 12): AWS Secret Access Key
-- DATABASE_URL (line 15): URL contains embedded password
-- API_TOKEN (line 22): High-entropy string (possible secret)
-
-These values may be real secrets. Consider using placeholders in committed files.
-```
-
----
+Watch uses filesystem events and polling, tracks local inherited schemas, and revalidates after repeated atomic editor saves. It reports current status and changed keys with sensitive-value masking. Verify behavior on the filesystem used by your project. Remote parent changes are not a remote push subscription; cache and refetch rules still apply.
 
 ## zenv diff
 
-Compares two `.env` files and shows differences.
-
-### Usage
-
-```
-zenv diff <FILE_A> <FILE_B> [OPTIONS]
-```
-
-### Arguments
-
-| Argument | Description |
-|----------|-------------|
-| `FILE_A` | First .env file |
-| `FILE_B` | Second .env file |
-
-### Options
-
-| Option | Description | Default |
-|--------|-------------|---------|
-| `--schema <PATH>` | Also check schema compliance | None |
-| `--format <FORMAT>` | Output format: `text` or `json` | `text` |
-| `--no-cache` | Skip schema cache (for remote schemas) | `false` |
-| `--verify-hash <HASH>` | Verify remote schema SHA-256 hash | None |
-| `--ca-cert <PATH>` | Custom CA certificate (PEM format) | None |
-
-### Examples
+Compare two files, optionally with schema compliance and declared secret masking:
 
 ```bash
-# Compare two env files
-zenv diff .env.development .env.production
-
-# Compare with schema validation
-zenv diff .env.dev .env.prod --schema env.schema.json
-
-# JSON output for tooling
-zenv diff .env.local .env.production --format json
+zenv diff .env.local .env.production
+zenv diff .env.local .env.production --schema env.schema.json --format json
 ```
 
-### Output
+Arguments are `<ENV_A> <ENV_B>`. `--format` accepts `text` or `json`. JSON has `file_a`, `file_b`, `only_in_a`, `only_in_b`, `different_values`, and `identical`; `schema_compliance` appears when a schema is selected. The only-in arrays contain key/value objects; differences contain key/value_a/value_b objects.
 
-```
-Comparing .env.development and .env.production
-
-Only in .env.development:
-- DEV_MODE
-- DEBUG_LEVEL
-
-Only in .env.production:
-- SENTRY_DSN
-- CDN_URL
-
-Different values:
-- NODE_ENV: "development" vs "production"
-- LOG_LEVEL: "debug" vs "error"
-- API_URL: "http://localhost:3000" vs "https://api.example.com"
-```
-
-With `--schema`:
-```
-Schema compliance:
-- .env.development: Valid
-- .env.production: Valid
-```
-
----
+Pass the schema to honor `secret: true`. An invalid supplied schema fails before diff values are printed. Masking remains heuristic; inspect the result before sharing. A difference is not itself a validation failure.
 
 ## zenv docs
 
-Generates documentation from the schema.
-
-### Usage
-
-```
-zenv docs [OPTIONS]
-```
-
-### Options
-
-| Option | Description | Default |
-|--------|-------------|---------|
-| `--schema <PATH>` | Path to schema file | `env.schema.json` |
-| `--format <FORMAT>` | Output format: `markdown`, `md`, `json` | `markdown` |
-| `--no-cache` | Skip schema cache (for remote schemas) | `false` |
-| `--verify-hash <HASH>` | Verify remote schema SHA-256 hash | None |
-| `--ca-cert <PATH>` | Custom CA certificate (PEM format) | None |
-
-### Examples
+Generate schema documentation, including descriptions, types, rules, and defaults:
 
 ```bash
-# Output Markdown to terminal
-zenv docs
-
-# Save to file
-zenv docs > ENVIRONMENT.md
-
-# Custom schema
-zenv docs --schema config/env.schema.json
-
-# JSON output
-zenv docs --format json
-
-# Save JSON to file
+zenv docs --schema env.schema.json > ENVIRONMENT.md
 zenv docs --format json > schema-docs.json
-
-# Generate from remote schema
-zenv docs --schema https://example.com/env.schema.json
 ```
 
-### Markdown Output
-
-```markdown
-# Environment Variables
-
-## `DATABASE_URL`
-- Type: `url`
-- Required: `true`
-
-PostgreSQL connection string
-
-## `PORT`
-- Type: `int`
-- Required: `false`
-- Default: `3000`
-
-HTTP server port
-```
-
----
+`--format` / `-f` accepts `markdown` (`md`) or `json`, defaulting to Markdown unless configured. Output goes to stdout. Review defaults before publishing generated docs.
 
 ## zenv init
 
-Creates a schema from an existing `.env.example` file.
-
-### Usage
-
-```
-zenv init [OPTIONS]
-```
-
-### Options
-
-| Option | Description | Default |
-|--------|-------------|---------|
-| `--example <PATH>` | Path to example file | `.env.example` |
-| `--schema <PATH>` | Output schema path | `env.schema.json` |
-| `--preset <NAME>` | Use a framework preset | None |
-| `--list-presets` | List available presets | `false` |
-
-### Examples
+Create a schema from a reviewed env example or framework preset:
 
 ```bash
-# Default paths
-zenv init
-
-# Custom example file
-zenv init --example .env.template
-
-# Custom output path
-zenv init --schema config/env.schema.json
-
-# Use a framework preset
-zenv init --preset nextjs
-zenv init --preset rails
-zenv init --preset django
-
-# List available presets
+zenv init --example .env.example --schema generated.schema.json
+zenv init --preset nextjs --schema nextjs.schema.json
 zenv init --list-presets
 ```
 
-### Available Presets
+| Option | Meaning |
+|---|---|
+| `--example <PATH>` | Source file, default `.env.example` |
+| `--schema <PATH>` | Output schema, default/config selection |
+| `--preset <NAME>` | nextjs, rails, django, fastapi, express, laravel |
+| `--list-presets` | List bundled presets |
 
-| Preset | Framework |
-|--------|-----------|
-| `nextjs` | Next.js |
-| `rails` | Ruby on Rails |
-| `django` | Django |
-| `fastapi` | FastAPI |
-| `express` | Express.js |
-| `laravel` | Laravel |
-
-### Type Inference
-
-| Value | Inferred Type |
-|-------|---------------|
-| `PORT=3000` | int |
-| `RATE=1.5` | float |
-| `DEBUG=true` | bool |
-| `ENABLED=0` | bool |
-| `URL=https://example.com` | url |
-| `NAME=myapp` | string |
-
-### After Running
-
-The generated schema is a starting point. You should:
-
-1. Review inferred types
-2. Add descriptions
-3. Set appropriate `required` values
-4. Add `default` values
-5. Convert strings to `enum` where applicable
-6. Add validation rules
-
----
+Inference is a starting point. Review types, requirements, defaults, and sensitive declarations. Use a new output path to preserve an existing schema.
 
 ## zenv example
 
-Generates `.env.example` from a schema (reverse of `init`).
-
-### Usage
-
-```
-zenv example [OPTIONS]
-```
-
-### Options
-
-| Option | Description | Default |
-|--------|-------------|---------|
-| `--schema <PATH>` | Path to schema file | `env.schema.json` |
-| `--output <PATH>` | Output file (stdout if not specified) | stdout |
-| `--include-defaults` | Include default values | `false` |
-| `--no-cache` | Skip schema cache (for remote schemas) | `false` |
-| `--verify-hash <HASH>` | Verify remote schema SHA-256 hash | None |
-| `--ca-cert <PATH>` | Custom CA certificate (PEM format) | None |
-
-### Examples
+Generate a typed env example:
 
 ```bash
-# Output to terminal
-zenv example
-
-# Write to file
-zenv example --output .env.example
-
-# Include defaults
-zenv example --include-defaults
-
-# Combined
-zenv example --schema config/env.schema.json --output .env.example --include-defaults
+zenv example --schema env.schema.json
+zenv example --schema env.schema.json --include-defaults --output .env.example
 ```
 
-### Output
-
-**Without defaults:**
-```
-# DATABASE_URL (url, required)
-# Primary database connection string
-DATABASE_URL=
-
-# NODE_ENV (enum: development, staging, production, required)
-# Runtime environment
-# Default: development
-NODE_ENV=
-
-# PORT (int, optional)
-# HTTP server port
-# Default: 3000
-PORT=
-```
-
-**With `--include-defaults`:**
-```
-# DATABASE_URL (url, required)
-DATABASE_URL=
-
-# NODE_ENV (enum: development, staging, production, required)
-NODE_ENV=development
-
-# PORT (int, optional)
-PORT=3000
-```
-
----
-
-## zenv version
-
-Shows version and optionally checks for updates.
-
-### Usage
-
-```
-zenv version [OPTIONS]
-```
-
-### Options
-
-| Option | Description | Default |
-|--------|-------------|---------|
-| `--check-update` | Check crates.io for latest version | `false` |
-
-### Examples
-
-```bash
-# Show version
-zenv version
-
-# Check for updates
-zenv version --check-update
-```
-
-### Output
-
-**Version only:**
-```
-zenv v0.3.11
-```
-
-**Up to date:**
-```
-zenv v0.3.11
-You are on the latest version.
-```
-
-**Update available (example for users on older versions):**
-```
-zenv v0.3.7
-Latest: v0.3.11 (update available)
-Changelog: https://github.com/zorl-engine/zorath-env/blob/main/CHANGELOG.md
-Releases: https://github.com/zorl-engine/zorath-env/releases
-Run: cargo install zorath-env --force
-```
-
----
-
-## zenv completions
-
-Generates shell completions.
-
-### Usage
-
-```
-zenv completions <SHELL>
-```
-
-### Supported Shells
-
-| Shell | Value |
-|-------|-------|
-| Bash | `bash` |
-| Zsh | `zsh` |
-| Fish | `fish` |
-| PowerShell | `powershell` |
-
-### Examples
-
-```bash
-# Bash
-zenv completions bash > /etc/bash_completion.d/zenv
-
-# Zsh
-zenv completions zsh > ~/.zfunc/_zenv
-
-# Fish
-zenv completions fish > ~/.config/fish/completions/zenv.fish
-
-# PowerShell
-zenv completions powershell > zenv.ps1
-
-# Evaluate directly
-eval "$(zenv completions bash)"
-```
-
----
+`--output` / `-o` writes a file; otherwise stdout is used. `--include-defaults` copies declared defaults instead of placeholders. Placeholders satisfy common type/bound constraints; arbitrary regex patterns can require manual completion. Review generated values before committing, then validate the example.
 
 ## zenv export
 
-Exports `.env` files to various deployment formats.
-
-### Usage
-
-```
-zenv export <ENV_FILE> --format <FORMAT> [OPTIONS]
-```
-
-### Arguments
-
-| Argument | Description |
-|----------|-------------|
-| `ENV_FILE` | Path to .env file to export |
-
-### Options
-
-| Option | Description | Default |
-|--------|-------------|---------|
-| `--format <FORMAT>` | Output format (required) | None |
-| `--schema <PATH>` | Filter to only schema-defined variables | None |
-| `--output <PATH>` | Write to file instead of stdout | stdout |
-| `--no-cache` | Skip schema cache (for remote schemas) | `false` |
-| `--verify-hash <HASH>` | Verify remote schema SHA-256 hash | None |
-| `--ca-cert <PATH>` | Custom CA certificate (PEM format) | None |
-
-### Supported Formats
-
-| Format | Output |
-|--------|--------|
-| `shell` | `export FOO="bar"` |
-| `docker` | `ENV FOO=bar` |
-| `k8s` | Kubernetes ConfigMap YAML |
-| `json` | JSON object |
-| `systemd` | `Environment="FOO=bar"` |
-| `dotenv` | `FOO=bar` |
-| `github-secrets` | `gh secret set FOO --body 'bar'` |
-
-### Examples
+Convert env values to a deployment format. The env path is an **option**, not a positional argument:
 
 ```bash
-# Export to shell script
-zenv export .env --format shell > env.sh
-
-# Export for Dockerfile
-zenv export .env --format docker
-
-# Export Kubernetes ConfigMap
-zenv export .env --format k8s > configmap.yaml
-
-# Export as JSON
-zenv export .env --format json
-
-# Export only schema-defined variables
-zenv export .env --format docker --schema env.schema.json
+zenv export --env .env --format shell --output env.sh
+zenv export --env .env --format json
+zenv export --env .env --schema env.schema.json --format docker
 ```
 
----
+| Option | Meaning |
+|---|---|
+| `--env <PATH>` | Default `.env`, or config selection |
+| `--format <FORMAT>`, `-f` | Default `shell`, or config selection |
+| `--schema <PATH_OR_URL>` | Filter to declared keys; does not validate values |
+| `--output <PATH>`, `-o` | Write to a file instead of stdout |
+
+| Format | Output |
+|---|---|
+| `shell` | Shell export statements; aliases `bash`, `sh` |
+| `docker` | Dockerfile `ENV` directives; alias `dockerfile` |
+| `k8s` | Kubernetes ConfigMap YAML; aliases `kubernetes`, `configmap` |
+| `json` | JSON object |
+| `systemd` | `Environment=` directives; alias `service` |
+| `dotenv` | dotenv assignments; alias `env` |
+| `github-secrets` | Shell commands feeding values to `gh secret set`; aliases `gh-secrets`, `github` |
+
+Exports contain actual, unmasked values. A ConfigMap or Dockerfile is not secret storage. Docker output is not Docker `--env-file` syntax and rejects multiline values. Validate first, review the target runtime's semantics, and protect generated files. GitHub Secrets output uploads nothing until you explicitly execute the generated commands with GitHub access.
 
 ## zenv doctor
 
-Runs comprehensive health diagnostics.
-
-### Usage
-
-```
-zenv doctor [OPTIONS]
-```
-
-### Options
-
-| Option | Description | Default |
-|--------|-------------|---------|
-| `--env <PATH>` | Path to .env file | `.env` |
-| `--schema <PATH>` | Path to schema file | `env.schema.json` |
-| `--no-cache` | Skip schema cache (for remote schemas) | `false` |
-| `--verify-hash <HASH>` | Verify remote schema SHA-256 hash | None |
-| `--ca-cert <PATH>` | Custom CA certificate (PEM format) | None |
-
-### Examples
-
 ```bash
-# Run full health check
 zenv doctor
-
-# Use custom schema path
-zenv doctor --schema custom.json
-
-# Use specific env file
-zenv doctor --env .env.local
-
-# With remote schema verification
-zenv doctor --schema https://example.com/schema.json --verify-hash abc123...
-
-# With custom CA certificate
-zenv doctor --schema https://internal.corp/schema.json --ca-cert /path/to/ca.pem
+zenv doctor --env .env.local --schema env.schema.yaml
 ```
 
-### Output
-
-```
-zenv Doctor
-===========
-
-Installation
-  Version: 0.3.11
-  Binary: /usr/local/bin/zenv
-
-Schema Files
-  env.schema.json: found
-
-Environment Files
-  .env: found
-  .env.local: found
-
-Cache
-  Path: ~/.cache/zorath-env
-  Entries: 3
-
-Shell Completions
-  bash: not installed
-  zsh: installed
-```
-
-### Checks
-
-- **Installation**: Version and binary location
-- **Schema Files**: Finds env.schema.json, env.schema.yaml
-- **Environment Files**: Finds .env, .env.local, .env.development
-- **Cache**: Remote schema cache status
-- **Shell Completions**: Which shells have completions installed
-
----
+Checks the selected schema, env file, config, cache accessibility, interpolation, and validation; it reports `[OK]`, `[WARN]`, and `[ERROR]` diagnostics. Accepts `--env` and the shared schema options. Doctor returns plain text and has no `--format json` option. Use `scan` for source/schema drift; doctor does not audit Git ignore rules, shell completions, or installed editor integrations.
 
 ## zenv fix
 
-Automatically fixes common `.env` issues with backup.
-
-### Usage
-
-```
-zenv fix [OPTIONS]
-```
-
-### Options
-
-| Option | Description | Default |
-|--------|-------------|---------|
-| `--env <PATH>` | Path to .env file | `.env` |
-| `--schema <PATH>` | Path to schema file | `env.schema.json` |
-| `--remove-unknown` | Remove keys not defined in schema | `false` |
-| `--dry-run` | Preview changes without modifying files | `false` |
-| `--no-cache` | Skip schema cache (for remote schemas) | `false` |
-| `--verify-hash <HASH>` | Verify remote schema SHA-256 hash | None |
-| `--ca-cert <PATH>` | Custom CA certificate (PEM format) | None |
-
-### Examples
-
 ```bash
-# Preview changes
-zenv fix --dry-run
-
-# Apply fixes (creates .env.backup automatically)
-zenv fix
-
-# Also remove keys not in schema
-zenv fix --remove-unknown
-
-# With remote schema verification
-zenv fix --schema https://example.com/schema.json --verify-hash abc123...
+zenv fix --env .env --schema env.schema.json --dry-run
+zenv fix --env .env --schema env.schema.json
 ```
 
-### What it fixes
+Preview before applying. The env basename must be `.env` or begin with `.env.`. Fix adds missing required variables using schema defaults or placeholders. `--remove-unknown` also removes undeclared keys; include it in the preview first. It creates a backup without replacing an existing backup and writes atomically, preserving Unix permissions. Protect both the env file and its backups.
 
-- Adds missing required variables (with schema defaults)
-- Removes unknown keys (with `--remove-unknown`)
-
-### What it reports but does not fix
-
-- Invalid types (cannot guess correct value)
-- Invalid enum values (needs human choice)
-
-### Output
-
-**Dry run:**
-```
-Would make the following changes:
-  + Add: LOG_LEVEL=info (default)
-  - Remove: DEPRECATED_VAR
-```
-
-**Applied:**
-```
-Backup created: .env.backup
-Fixed 2 issues in .env
-```
-
----
+It reports invalid types/enums for manual repair; it cannot choose credentials, satisfy arbitrary application requirements, or sort keys on request. Run `check` after repair.
 
 ## zenv scan
 
-Scans source code for environment variable usage.
-
-### Usage
-
-```
-zenv scan [OPTIONS]
-```
-
-### Options
-
-| Option | Description | Default |
-|--------|-------------|---------|
-| `--path <DIR>` | Directory to scan | `.` |
-| `--schema <PATH>` | Path to schema file | `env.schema.json` |
-| `--format <FORMAT>` | Output format: `text` or `json` | `text` |
-| `--show-unused` | Show variables in schema but not in code | `false` |
-| `--show-paths` | Show file:line paths for all found variables | `false` |
-| `--no-cache` | Skip schema cache (for remote schemas) | `false` |
-| `--verify-hash <HASH>` | Verify remote schema SHA-256 hash | None |
-| `--ca-cert <PATH>` | Custom CA certificate (PEM format) | None |
-
-### Supported Languages
-
-- JavaScript / TypeScript
-- Python
-- Go
-- Rust
-- Ruby
-- PHP
-- Java
-- C#
-- Shell scripts
-
-### Examples
-
 ```bash
-# Scan current directory
-zenv scan
-
-# Show unused variables
-zenv scan --show-unused
-
-# Scan specific directory
-zenv scan --path src/
-
-# Show file:line locations for all found variables
-zenv scan --show-paths
-
-# JSON output
-zenv scan --format json
+zenv scan --path src --show-unused --show-paths --format json
 ```
 
-### Output
+`--path` defaults to `.`. `--format` accepts `text` or `json`. Supported pattern families are JavaScript/TypeScript, Python, Go, Rust, PHP, Ruby, Java, C#, and Kotlin. Dynamic lookups and custom wrappers may not be recognized.
 
-```
-Scanning 142 files...
-
-Unused (in schema but not in code):
-  - OLD_API_KEY
-  - LEGACY_MODE
-
-Used variables: 23
-Files scanned: 142
-Languages: JavaScript, TypeScript, Python
-```
-
----
+JSON includes `scanned_path`, `files_scanned`, `total_vars_found`, `matched_in_schema`, `missing_from_schema_count`, `missing_from_schema`, and `success`. Missing entries have `var_name` and `usages` with file/line/language. `--show-paths` adds `found_vars`; `--show-unused` adds `unused_in_code` and `unused_in_code_count`. Exit 1 means source references variables absent from the schema; unused schema entries alone do not fail the scan.
 
 ## zenv cache
 
-Manages the remote schema cache.
-
-### Usage
-
-```
-zenv cache <SUBCOMMAND>
-```
-
-### Subcommands
-
-| Subcommand | Description |
-|------------|-------------|
-| `path` | Show cache directory path |
-| `list` | List all cached schemas with ages |
-| `stats` | Show cache statistics (size, count, TTL) |
-| `clear [URL]` | Clear all cache or specific URL |
-
-### Examples
-
 ```bash
-# Show cache directory
 zenv cache path
-
-# List cached schemas
 zenv cache list
-
-# Show cache statistics
 zenv cache stats
-
-# Clear all cache
+zenv cache clear https://schemas.example.com/env.schema.json
 zenv cache clear
-
-# Clear specific URL
-zenv cache clear https://example.com/schema.json
 ```
 
-### Output
+`path` prints the OS cache location; `list` and `stats` describe cached schemas and age/expiry. Counts exclude metadata and temporary files. `clear <URL>` removes that URL's schema and rate-limit metadata; bare `clear` clears all recognized schema cache entries and orphan metadata, leaving unrelated files alone. Clearing cannot be undone but schemas can be fetched again.
 
-**List:**
-```
-Cached schemas:
-  1. https://example.com/schema.json (2h ago)
-  2. https://team.dev/env.schema.json (15m ago)
-```
-
-**Clear:**
-```
-Cleared 2 cached schemas
-```
-
----
+The cache TTL is one hour. A fresh cached schema can be read during the 60-second default network rate-limit window. `--no-cache` on schema-consuming commands bypasses both.
 
 ## zenv template
 
-Generates CI/CD configuration templates for popular platforms.
-
-### Usage
-
+```bash
+zenv template --list
+zenv template github --output validate-env.yml
+zenv template gitlab --output gitlab-ci.example.yml
+zenv template circleci --output circleci.example.yml
+zenv template github --use-binary
 ```
-zenv template [NAME] [OPTIONS]
-```
 
-### Arguments
+Names: `github` (default; aliases `gh`, `github-actions`), `gitlab` (`gl`, `gitlab-ci`), `circleci` (`circle`). `--output` / `-o` writes instead of printing. `--use-binary` selects the versioned Linux x86-64 release asset with a compatible Ubuntu runtime; source templates use Cargo with locked dependencies.
 
-| Argument | Description | Default |
-|----------|-------------|---------|
-| `NAME` | Template name (github, gitlab, circleci) | `github` |
+Review generated triggers, branch filters, env paths, and installs before adopting a template. Generated checks use `--allow-missing-env`; select an actual reviewed example file and remove that flag when CI must validate values. Pin source-install versions for reproducibility. See [CI Integration](CI-Integration).
 
-### Options
-
-| Option | Description | Default |
-|--------|-------------|---------|
-| `--output <PATH>` | Write to file instead of stdout | stdout |
-| `--list` | List available templates | `false` |
-| `--use-binary` | Use binary download instead of cargo install (faster) | `false` |
-
-### Available Templates
-
-| Template | Aliases | Description |
-|----------|---------|-------------|
-| `github` | `gh`, `github-actions` | GitHub Actions workflow |
-| `gitlab` | `gl`, `gitlab-ci` | GitLab CI configuration |
-| `circleci` | `circle` | CircleCI configuration |
-
-### Examples
+## zenv version
 
 ```bash
-# Output GitHub Actions workflow
-zenv template github
-
-# Write GitLab CI config to file
-zenv template gitlab --output .gitlab-ci.yml
-
-# Output CircleCI config
-zenv template circleci
-
-# List available templates
-zenv template --list
-
-# Use binary download (faster CI)
-zenv template github --use-binary
-
-# Use aliases
-zenv template gh
-zenv template gl -o .gitlab-ci.yml
+zenv version
+zenv version --check-update
 ```
 
-### Output
+The first prints `zenv v0.3.13` for this release. The second explicitly queries crates.io for newer releases. Top-level `zenv --version` also reports the installed version.
 
-The generated templates include:
-- Pre-configured triggers for `.env*` and schema file changes
-- zenv installation step
-- Validation with `zenv check --allow-missing-env`
-- Commented examples for docs generation and secret detection
+## zenv completions
 
-**GitHub Actions example:**
-```yaml
-name: Validate Environment
-
-on:
-  push:
-    paths:
-      - '.env*'
-      - 'env.schema.json'
-
-jobs:
-  validate:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install zenv
-        run: cargo install zorath-env
-      - name: Validate .env
-        run: zenv check --allow-missing-env
+```bash
+zenv completions bash > zenv-completions.bash
+zenv completions powershell > zenv-completions.ps1
 ```
 
----
+The required shell argument accepts `bash`, `elvish`, `fish`, `powershell`, or `zsh`. Load the generated file through your shell's completion configuration after reviewing it.
 
 ## zenv mcp
 
-Runs an in-binary stdio Model Context Protocol (MCP) server so AI coding agents (Claude Code, Cursor, Cline, Windsurf) can drive zenv directly. Speaks JSON-RPC 2.0 over stdin/stdout per [MCP spec 2025-11-25](https://modelcontextprotocol.io/specification/2025-11-25) -- no hosting, no telemetry, no vendor URL.
-
-### Usage
-
-```
-zenv mcp
-```
-
-### Client configuration
-
-Add to your MCP client config (Claude Code, Cursor, Cline, Windsurf):
+Start the local stdio server with `zenv mcp`. A typical compatible client configuration is:
 
 ```json
 {
@@ -946,68 +225,51 @@ Add to your MCP client config (Claude Code, Cursor, Cline, Windsurf):
 }
 ```
 
-### Surface
+Set the client's project working directory, or use an absolute config path in arguments: `["--config", "/absolute/project/.zenvrc", "mcp"]`. The selected config applies to both tools and resources. Client configuration varies; confirm your client's stdio support.
 
-| Type | Items |
-|------|-------|
-| Tools (5) | `zenv_check`, `zenv_scan`, `zenv_diff`, `zenv_doctor`, `zenv_docs` -- each runs the matching subcommand with `--format json` |
-| Resources (3) | `zenv://schema` (active schema), `zenv://env` (masked `.env`), `zenv://docs` (machine-readable docs) |
-| Prompts (3) | `audit_env`, `new_var_workflow`, `diagnose_missing` |
+| Tool | Arguments | Result |
+|---|---|---|
+| `zenv_check` | Optional `env`, `schema`, `detect_secrets` | Check JSON |
+| `zenv_scan` | Optional `path`, `schema`, `show_paths` | Scan JSON |
+| `zenv_diff` | Required `env_a`, `env_b`; optional `schema` | Diff JSON |
+| `zenv_doctor` | None | Plain text diagnostics |
+| `zenv_docs` | Optional `schema` | Schema docs JSON |
 
-zenv also ships a **Claude Code skill** at `integrations/claude-code/SKILL.md` -- drop it into `~/.claude/skills/zenv/` to teach Claude Code when and how to drive zenv.
+JSON results are serialized in MCP text content. Inspect `isError` and parse the text payload when applicable. Unknown/mistyped arguments are rejected. CLI flags are not automatically accepted as tool arguments; use server config for supported shared defaults.
 
----
+Resources: `zenv://schema` (raw JSON/YAML), `zenv://env` (masked env), `zenv://docs` (generated JSON). Prompts: `audit_env`, `new_var_workflow`, `diagnose_missing`. The server targets MCP 2025-11-25 and implements initialization, ping, logging level, and completion methods; full client/lifecycle/cancellation compatibility is still a verification priority, not an established guarantee.
+
+The transport has no network listener. Remote schemas can still trigger HTTPS requests. Masking is heuristic; schema/docs resources may contain defaults, and the AI client may send output to its provider. See the [Claude Code integration](https://github.com/zorl-engine/zorath-env/tree/main/integrations/claude-code) for the separate skill.
 
 ## Global Flags
 
-These flags work with any command:
+| Flag | Purpose |
+|---|---|
+| `--config <PATH>` | Select a config file |
+| `--verbose` | Verbose diagnostics; also `ZENV_VERBOSE` |
+| `--quiet` | Quiet diagnostic mode; also `ZENV_QUIET` |
+| `--no-color` | Disable color; also `NO_COLOR` or config |
+| `--help`, `-h` | Help |
+| `--version`, `-V` | Top-level version |
 
-| Flag | Description |
-|------|-------------|
-| `--config <PATH>` | Path to config file (default: `.zenvrc` in current or parent directories) |
-| `--verbose` | Show verbose diagnostic output |
-| `--quiet` | Suppress all diagnostic output |
-| `--no-color` | Disable colored output (also respects `NO_COLOR` env var and `.zenvrc`) |
-| `--help`, `-h` | Show help |
-| `--version`, `-V` | Show version |
-
-```bash
-# Verbose output for debugging
-zenv check --verbose
-
-# Quiet mode for scripts
-zenv check --quiet
-
-# Disable colors (for CI logs or piping)
-zenv check --no-color
-
-# Use custom config file
-zenv check --config /path/to/.zenvrc
-```
+`--quiet` and `--verbose` conflict. Use exit codes and supported structured formats for automation; quiet mode does not make export values safe to log.
 
 ## Configuration File (.zenvrc)
-
-zenv supports a `.zenvrc` JSON configuration file for persistent project settings. Place it in your project root.
 
 ```json
 {
   "schema": "env.schema.json",
   "env": ".env",
   "allow_missing_env": false,
-  "detect_secrets": false,
-  "format": "text",
-  "no_color": false,
-  "verbose": false,
-  "quiet": false,
-  "rate_limit_seconds": 60,
-  "scan_path": "."
+  "detect_secrets": true,
+  "no_cache": false,
+  "no_color": true,
+  "rate_limit_seconds": 60
 }
 ```
 
-**Precedence:** CLI flags > `.zenvrc` values > hardcoded defaults.
+Additional supported keys are `verify_hash`, `ca_cert`, and `format`. There are no config keys for `verbose`, `quiet`, or `scan_path`. Choose a format accepted by the command: `json` works for check/scan/diff/docs/export, while doctor has no format selection.
 
-zenv searches for `.zenvrc` in the current directory and parent directories.
+CLI options override configured defaults. Discovery walks ancestors but stops at a project marker such as `.git`, `Cargo.toml`, `package.json`, `pyproject.toml`, or `go.mod`. Relative schema/env/CA paths in config resolve from the config directory; explicit CLI paths resolve from the invocation directory. Invalid or explicitly missing config fails visibly.
 
----
-
-[Back to Home](Home) | [Previous: Schema Format](Schema-Format) | [Next: CI Integration](CI-Integration)
+[Home](Home) | [Schema Format](Schema-Format) | [CI Integration](CI-Integration) | [FAQ](FAQ)

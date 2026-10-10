@@ -1,463 +1,167 @@
 # Schema Format
 
-The schema file defines your environment variables, their types, requirements, and documentation.
+This reference describes **v0.3.13**. Schemas are JSON or YAML objects mapping environment variable names to definitions. `extends` and `extends_hash` are reserved top-level inheritance fields.
 
-**Supported formats:** JSON (`.json`) and YAML (`.yaml`, `.yml`)
+## JSON example
 
-## Basic Structure
-
-**JSON:**
 ```json
 {
-  "VARIABLE_NAME": {
-    "type": "string",
-    "required": true,
-    "default": "value",
-    "description": "What this variable does"
-  }
+  "DATABASE_URL": { "type": "url", "required": true, "secret": true },
+  "PORT": { "type": "int", "default": 3000, "validate": { "min": 1024, "max": 65535 } },
+  "DEBUG": { "type": "bool", "default": false },
+  "LOG_LEVEL": { "type": "enum", "values": ["debug", "info", "warn", "error"], "default": "info" },
+  "LABEL": { "description": "Optional application label" }
 }
 ```
 
-**YAML:**
+## YAML example
+
+Save as `env.schema.yaml` or `env.schema.yml`:
+
 ```yaml
-VARIABLE_NAME:
-  type: string
+DATABASE_URL:
+  type: url
   required: true
-  default: value
-  description: What this variable does
+  secret: true
+PORT:
+  type: int
+  default: 3000
+  validate:
+    min: 1024
+    max: 65535
+DEBUG:
+  type: bool
+  default: false
+LOG_LEVEL:
+  type: enum
+  values: [debug, info, warn, error]
+  default: info
 ```
 
-## Fields
+Default discovery prefers JSON, then `.yaml`, then `.yml`. An explicitly selected path takes precedence. Local filenames need a recognized extension; remote URLs use their path extension and otherwise default to JSON.
 
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `type` | string | Yes | Data type (14 types supported) |
-| `required` | boolean | No | Is this variable required? (default: false) |
-| `default` | any | No | Default value when not set |
-| `description` | string | No | Human-readable description |
-| `values` | array | For enum | Allowed values for enum type |
-| `validate` | object | No | Validation constraints |
-| `severity` | string | No | `error` (default) or `warning` |
+## Variable fields
 
-## Supported Types
+| Field | Type | Meaning |
+|---|---|---|
+| `type` | string | One of the types below; defaults to `string` |
+| `required` | boolean | Require the env value; defaults to `false` |
+| `description` | string | Human-readable documentation |
+| `values` | array of strings | Required, nonempty allowed list for `enum`; invalid on other types |
+| `default` | string, number, or boolean | Validated metadata for docs, examples, and repair |
+| `validate` | object | Type-specific rules below |
+| `secret` | boolean | `true` declares sensitive output; `false` opts out of secret detection |
+| `severity` | string | `error` (default) or `warning` |
 
-### string
+Defaults must satisfy their type and rules. Null, arrays, and objects are not valid defaults. Unknown variable fields and rule names are rejected. `check` accepts an absent required key when it has a valid schema default, but does not write that value into the env file or inject it into your application. `--allow-missing-env` allows schema-only validation when the selected env file does not exist; it does not prove a deployment has its required values.
 
-Any text value.
+## Supported types
+
+| Type | Accepted shape |
+|---|---|
+| `string` | String, with optional string rules |
+| `int` | Signed 64-bit integer |
+| `float` | Finite floating-point number; NaN/infinity rejected |
+| `bool` | `true`, `false`, `1`, `0`, `yes`, `no` (case-insensitive) |
+| `url` | Parseable absolute URL, including schemes such as `postgres` |
+| `enum` | Exact member of the declared `values` list |
+| `uuid` | Hexadecimal `8-4-4-4-12` form; not restricted to UUID v4 |
+| `email` | Common email-address syntax, not deliverability verification |
+| `ipv4` | IPv4 address |
+| `ipv6` | IPv6 address, including valid compressed forms |
+| `semver` | Semantic version, including valid prerelease/build metadata |
+| `port` | Integer port from 1 to 65535 |
+| `date` | Valid calendar date in `YYYY-MM-DD` form |
+| `hostname` | Hostname syntax, not a DNS existence check |
+
+## Validation rules
+
+Rules apply only to their listed type:
+
+| Type | Allowed rules |
+|---|---|
+| `int` | `min`, `max` (inclusive integer bounds) |
+| `float` | `min_value`, `max_value` (inclusive finite bounds) |
+| `string` | `min_length`, `max_length`, `pattern` (Rust regex) |
 
 ```json
 {
-  "APP_NAME": {
-    "type": "string",
-    "default": "myapp"
-  }
+  "WORKERS": { "type": "int", "validate": { "min": 1, "max": 32 } },
+  "SAMPLE_RATE": { "type": "float", "validate": { "min_value": 0.0, "max_value": 1.0 } },
+  "REGION": { "type": "string", "validate": { "min_length": 2, "max_length": 20, "pattern": "^[a-z-]+$" } }
 }
 ```
 
-### int
+Bounds with minimum greater than maximum, invalid regexes, and rules incompatible with the type are schema errors. For example, `port` has built-in range validation and does not accept `min`/`max`; use `int` for a custom integer range. `starts_with`, `ends_with`, and severity `info` are not supported.
 
-Whole numbers (no decimals).
+## Severity
 
 ```json
 {
-  "PORT": {
-    "type": "int",
-    "default": 3000
-  }
+  "DATABASE_URL": { "type": "url", "required": true },
+  "ANALYTICS_ID": { "type": "string", "required": true, "severity": "warning" }
 }
 ```
 
-### float
+Missing or invalid `ANALYTICS_ID` is a nonblocking warning. Invalid schema definitions remain schema errors. Secret-detection and duplicate-key findings are also warnings; a zero exit code does not mean there were no findings.
 
-Decimal numbers.
+## Secret declarations
+
+`"secret": true` forces masking in schema-aware diagnostics, diff, fix previews, and masked MCP env output. `diff` must receive the schema. `"secret": false` skips secret detection for that variable; it does not turn off every output mask. Detection and masking are heuristic, so review output before publication.
+
+Exports carry real values. Raw schemas and generated docs can carry defaults, and `example --include-defaults` can copy them. Use reviewed placeholder defaults, not real credentials.
+
+## Schema inheritance
+
+Save a parent as `base.schema.json`:
 
 ```json
 {
-  "RATE_LIMIT": {
-    "type": "float",
-    "default": 1.5
-  }
+  "PORT": { "type": "int", "default": 3000 },
+  "LOG_LEVEL": { "type": "enum", "values": ["info", "debug"], "default": "info" }
 }
 ```
 
-### bool
+Save the child in the same directory as `env.schema.json`:
 
-Boolean values. Accepts: `true`, `false`, `1`, `0`, `yes`, `no` (case-insensitive).
-
-```json
-{
-  "DEBUG": {
-    "type": "bool",
-    "default": false
-  }
-}
-```
-
-### url
-
-Valid URL with protocol.
-
-```json
-{
-  "DATABASE_URL": {
-    "type": "url",
-    "required": true
-  }
-}
-```
-
-### enum
-
-One of a predefined set of values (case-sensitive).
-
-```json
-{
-  "NODE_ENV": {
-    "type": "enum",
-    "values": ["development", "staging", "production"],
-    "default": "development"
-  }
-}
-```
-
-### uuid
-
-UUID version 4 format.
-
-```json
-{
-  "SESSION_ID": {
-    "type": "uuid",
-    "required": true
-  }
-}
-```
-
-### email
-
-Valid email address format.
-
-```json
-{
-  "ADMIN_EMAIL": {
-    "type": "email",
-    "required": true
-  }
-}
-```
-
-### ipv4
-
-IPv4 address in dotted decimal notation.
-
-```json
-{
-  "SERVER_IP": {
-    "type": "ipv4",
-    "default": "127.0.0.1"
-  }
-}
-```
-
-### ipv6
-
-IPv6 address in standard notation.
-
-```json
-{
-  "IPV6_ADDR": {
-    "type": "ipv6"
-  }
-}
-```
-
-### semver
-
-Semantic version format (MAJOR.MINOR.PATCH).
-
-```json
-{
-  "APP_VERSION": {
-    "type": "semver",
-    "default": "1.0.0"
-  }
-}
-```
-
-### port
-
-Valid network port (1-65535).
-
-```json
-{
-  "HTTP_PORT": {
-    "type": "port",
-    "default": "8080"
-  }
-}
-```
-
-### date
-
-ISO 8601 date format (YYYY-MM-DD).
-
-```json
-{
-  "RELEASE_DATE": {
-    "type": "date"
-  }
-}
-```
-
-### hostname
-
-Valid hostname or domain name.
-
-```json
-{
-  "API_HOST": {
-    "type": "hostname",
-    "default": "localhost"
-  }
-}
-```
-
-## Validation Rules
-
-Add constraints with the `validate` field.
-
-### Integer validation
-
-```json
-{
-  "PORT": {
-    "type": "int",
-    "validate": {
-      "min": 1024,
-      "max": 65535
-    }
-  }
-}
-```
-
-### Float validation
-
-```json
-{
-  "RATE": {
-    "type": "float",
-    "validate": {
-      "min_value": 0.0,
-      "max_value": 1.0
-    }
-  }
-}
-```
-
-### String validation
-
-```json
-{
-  "API_KEY": {
-    "type": "string",
-    "validate": {
-      "min_length": 32,
-      "max_length": 64,
-      "pattern": "^sk_"
-    }
-  }
-}
-```
-
-| Rule | Type | Description |
-|------|------|-------------|
-| `min` | int | Minimum value for int |
-| `max` | int | Maximum value for int |
-| `min_value` | float | Minimum value for float |
-| `max_value` | float | Maximum value for float |
-| `min_length` | int | Minimum string length |
-| `max_length` | int | Maximum string length |
-| `pattern` | string | Regex pattern for string |
-
-## Severity Levels
-
-Control whether validation failures block CI or just warn.
-
-| Severity | Behavior |
-|----------|----------|
-| `error` | Fails validation (exit code 1) - **default** |
-| `warning` | Reports issue but passes validation (exit code 0) |
-
-```json
-{
-  "ANALYTICS_KEY": {
-    "type": "string",
-    "required": true,
-    "severity": "warning",
-    "description": "Optional analytics tracking key"
-  }
-}
-```
-
-Use warnings for:
-- Optional configurations that should be reviewed
-- Deprecated variables that still work
-- Non-critical integrations
-
-## Schema Inheritance
-
-Extend a base schema using `extends`:
-
-**base.schema.json:**
-```json
-{
-  "DATABASE_URL": {
-    "type": "url",
-    "required": true
-  }
-}
-```
-
-**production.schema.json:**
 ```json
 {
   "extends": "base.schema.json",
-  "REDIS_URL": {
-    "type": "url",
-    "required": true
-  }
+  "PORT": { "type": "int", "required": true, "validate": { "min": 1024, "max": 65535 } },
+  "DEBUG": { "type": "bool", "default": false }
 }
 ```
 
-- Child schemas inherit all parent variables
-- Child can override parent variables
-- Supports up to 10 levels of inheritance
-- Circular references are detected and rejected
+Children replace the complete definition of a same-named variable; individual fields are not merged. Cycles are rejected and inheritance is limited to 10 levels. Local parents must be relative paths contained within the child schema's directory after canonicalization; absolute paths and escapes outside that directory are rejected. Local schemas may also extend HTTPS URLs. Remote relative parents resolve against the child URL, and cross-origin inheritance produces a warning.
 
-## Remote Schemas
-
-Fetch schemas from HTTPS URLs for shared team configurations:
+## Remote schemas and pins
 
 ```bash
-# Validate against remote schema
-zenv check --schema https://example.com/env.schema.json
-
-# Generate docs from remote schema
-zenv docs --schema https://raw.githubusercontent.com/org/repo/main/env.schema.json
-
-# Skip cache for fresh fetch
-zenv check --schema https://example.com/env.schema.json --no-cache
+zenv check --schema https://schemas.example.com/env.schema.json --verify-hash "$SCHEMA_SHA256"
 ```
 
-**Features:**
-- HTTPS only (HTTP rejected for security)
-- Automatic caching with 1-hour TTL
-- `--no-cache` flag to bypass cache
-- Remote schemas can extend other remote schemas
-- Relative URLs in `extends` resolved against parent schema URL
+This is a URL template: supply a real public endpoint and set `SCHEMA_SHA256` to its digest obtained from a trusted source. Prefer the full 64 hexadecimal SHA-256 characters; prefixes need at least 32 hex characters. Short examples such as `abc123` are rejected. Both cached and fresh content are verified.
 
-### Remote Schema Security
+For inherited schemas, add an `extends_hash` string beside `extends` containing the immediate parent's digest. Each inherited parent needs its own pin when the root is pinned; the root hash is not reused for its parent. `extends_hash` without `extends` is invalid. Changing a parent requires reviewing and updating its pin and then the digest of any child whose contents changed.
 
-**Hash Verification** - Prevent tampering with SHA-256 verification:
+Only HTTPS remote schemas are accepted. Fetches reject private/nonpublic destinations at connection time, ignore environment proxy variables, and do not follow redirects. Custom trust roots do not override those destination restrictions:
 
 ```bash
-# Verify schema integrity
-zenv check --schema https://team.dev/schema.json --verify-hash abc123def456...
-
-# Prefix matching supported (16+ chars)
-zenv check --schema https://team.dev/schema.json --verify-hash abc123def456
+zenv check --schema https://schemas.example.com/env.schema.json --verify-hash "$SCHEMA_SHA256" --ca-cert certificates/company-ca.pem
 ```
 
-Hash mismatches fail with a clear error showing expected vs actual hash.
+The CA file must be PEM. Proxy-only or private-network schema services need a local reviewed schema copy for this release.
 
-**Custom CA Certificates** - For internal enterprise servers:
+## Cache behavior
+
+Remote schemas are cached for one hour. The default network rate limit is 60 seconds per URL; a fresh valid cache entry remains usable during that window. `.zenvrc` can set `rate_limit_seconds` (0 disables rate limiting). `--no-cache` bypasses both cache and rate limiting.
 
 ```bash
-zenv check --schema https://internal.corp/env.schema.json --ca-cert /path/to/ca.pem
+zenv cache list
+zenv cache stats
+zenv cache clear https://schemas.example.com/env.schema.json
 ```
 
-The certificate must be in PEM format.
+URL-specific clearing removes cached content and associated rate-limit metadata. See [Commands](Commands) for full cache/config usage.
 
-**Rate Limiting** - Prevents excessive network requests:
-- Default: 60 seconds between fetches per URL
-- Cached content served within rate limit window
-- `--no-cache` bypasses both cache and rate limit
-- Configure in `.zenvrc`: `"rate_limit_seconds": 120` (or `0` to disable)
-
-**Security Best Practices:**
-1. Always use HTTPS URLs (HTTP is rejected)
-2. Use `--verify-hash` for production schemas
-3. Pin schema versions in URLs when possible
-4. Store CA certificates securely
-5. Review schema changes before accepting new hashes
-
-## Complete Example
-
-```json
-{
-  "DATABASE_URL": {
-    "type": "url",
-    "required": true,
-    "description": "PostgreSQL connection string"
-  },
-  "PORT": {
-    "type": "int",
-    "required": false,
-    "default": 3000,
-    "description": "HTTP server port",
-    "validate": {
-      "min": 1024,
-      "max": 65535
-    }
-  },
-  "NODE_ENV": {
-    "type": "enum",
-    "values": ["development", "staging", "production"],
-    "required": true,
-    "default": "development",
-    "description": "Runtime environment"
-  },
-  "DEBUG": {
-    "type": "bool",
-    "required": false,
-    "default": false,
-    "description": "Enable debug logging"
-  },
-  "API_KEY": {
-    "type": "string",
-    "required": true,
-    "description": "External API key",
-    "validate": {
-      "min_length": 32,
-      "pattern": "^sk_"
-    }
-  }
-}
-```
-
-## Validation Error Messages
-
-| Error | Meaning |
-|-------|---------|
-| `missing (required)` | Required variable not found |
-| `expected X, got 'Y'` | Type mismatch |
-| `expected one of [...]` | Invalid enum value |
-| `value X is less than minimum Y` | Below min constraint |
-| `value X is greater than maximum Y` | Above max constraint |
-| `length X is less than minimum Y` | String too short |
-| `length X is greater than maximum Y` | String too long |
-| `does not match pattern` | Regex validation failed |
-| `not in schema (unknown key)` | Variable not defined in schema |
-
-## Best Practices
-
-1. **Add descriptions** to every variable
-2. **Set sensible defaults** for development
-3. **Mark secrets as required** (no defaults for sensitive values)
-4. **Use enum** for constrained values to prevent typos
-5. **Commit the schema** to version control
-6. **Use validation rules** for ports, lengths, patterns
-
----
-
-[Back to Home](Home) | [Previous: Quick Start](Quick-Start) | [Next: Commands](Commands)
+[Home](Home) | [Quick Start](Quick-Start) | [Commands](Commands)
